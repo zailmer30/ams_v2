@@ -4,12 +4,15 @@ use App\Enums\IntakeStatus;
 use App\Enums\IntakeType;
 use App\Exceptions\InvalidIntakeTransitionException;
 use App\Models\Beneficiary;
+use App\Models\FundSource;
 use App\Models\Intake;
 use App\Models\IntakeStatusHistory;
 use App\Models\User;
+use App\Services\Intakes\FundSourceTotals;
 use App\Services\Intakes\IntakeStatusService;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Illuminate\Validation\ValidationException;
 
 uses(RefreshDatabase::class);
@@ -137,12 +140,55 @@ it('rejects illegal status jumps even when the caller has every intake permissio
 });
 
 it('counts yearly fund-source totals as approved plus released by approval year', function () {
-    // Planner’s proposed default, pending Elmer’s ok (TEST_PLAN.md):
-    // Approved + Released, keyed by approval year. Draft, For review, and
-    // Returned must not be counted. Do not copy the old widget, which sums
-    // every row by created_at. Amounts are decimal(12,2).
-    expect(true)->toBeTrue();
-})->todo('Phase 2: implement when the fund-total query exists. Planner default (pending Elmer’s ok): Approved + Released by approval year.');
+    $this->travelTo(Carbon::parse('2026-06-15 12:00:00', 'UTC'));
+
+    $alpha = FundSource::factory()->create(['title' => 'Alpha', 'code' => 'A-1']);
+    $bravo = FundSource::factory()->create(['title' => 'Bravo', 'code' => 'B-1']);
+    $charlie = FundSource::factory()->create(['title' => 'Charlie', 'code' => 'C-1']);
+
+    Intake::factory()->approved()->create([
+        'fund_source_id' => $alpha->id,
+        'assistance_amount' => '100.00',
+        'approved_at' => Carbon::parse('2026-02-01 00:00:00', 'UTC'),
+    ]);
+    Intake::factory()->released()->create([
+        'fund_source_id' => $alpha->id,
+        'assistance_amount' => '50.50',
+        'approved_at' => Carbon::parse('2026-03-01 00:00:00', 'UTC'),
+    ]);
+    Intake::factory()->approved()->create([
+        'fund_source_id' => $bravo->id,
+        'assistance_amount' => '200.00',
+        'approved_at' => Carbon::parse('2026-04-01 00:00:00', 'UTC'),
+    ]);
+    Intake::factory()->draft()->create([
+        'fund_source_id' => $alpha->id,
+        'assistance_amount' => '999.00',
+    ]);
+    Intake::factory()->forReview()->create([
+        'fund_source_id' => $bravo->id,
+        'assistance_amount' => '999.00',
+    ]);
+    Intake::factory()->returned()->create([
+        'fund_source_id' => $charlie->id,
+        'assistance_amount' => '999.00',
+    ]);
+    Intake::factory()->approved()->create([
+        'fund_source_id' => $alpha->id,
+        'assistance_amount' => '12.00',
+        'created_at' => Carbon::parse('2026-01-01 00:00:00', 'UTC'),
+        'approved_at' => Carbon::parse('2025-12-01 00:00:00', 'UTC'),
+    ]);
+
+    $totals = app(FundSourceTotals::class)->forYear(2026);
+    $items = collect($totals['items'])->keyBy('name');
+
+    expect($totals['year'])->toBe(2026)
+        ->and($totals['total'])->toBe('350.50')
+        ->and($items['Alpha']['amount'])->toBe('150.50')
+        ->and($items['Bravo']['amount'])->toBe('200.00')
+        ->and($items['Charlie']['amount'])->toBe('0.00');
+});
 
 it('assigns a unique per-type prefixed control number', function () {
     // Planner’s proposed default, pending Elmer’s ok: per-type prefix series,

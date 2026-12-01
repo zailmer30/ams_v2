@@ -48,4 +48,18 @@ return [
 
     'timezone' => env('INTAKE_TIMEZONE', 'Asia/Manila'),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Fund-source yearly totals
+    |--------------------------------------------------------------------------
+    |
+    | Statuses whose assistance_amount counts toward yearly fund-source
+    | totals. Planner default pending Elmer's ok: Approved + Released,
+    | keyed by the Manila calendar year of approved_at. Draft, For review,
+    | and Returned never count. Change this list, not the query.
+    |
+    */
+
+    'fund_total_statuses' => ['approved', 'released'],
+
 ];
