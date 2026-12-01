@@ -2,7 +2,9 @@
 
 namespace App\Providers;
 
+use App\Models\Intake;
 use App\Models\User;
+use App\Policies\IntakePolicy;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
@@ -27,12 +29,26 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->configureDefaults();
 
-        Gate::before(function (?object $user, string $ability): ?bool {
-            if ($user instanceof User && $user->isSuperAdmin()) {
-                return true;
+        Gate::policy(Intake::class, IntakePolicy::class);
+
+        /**
+         * @param  array<int, mixed>  $arguments
+         */
+        Gate::before(function (?object $user, string $ability, array $arguments = []): ?bool {
+            if (! $user instanceof User || ! $user->isSuperAdmin()) {
+                return null;
             }
 
-            return null;
+            $model = $arguments[0] ?? null;
+
+            // Super Admin still has every permission, but IntakePolicy status
+            // rules must hold: only Draft may be deleted, and only Draft or
+            // Returned may be updated.
+            if ($model instanceof Intake && in_array($ability, ['delete', 'update'], true)) {
+                return null;
+            }
+
+            return true;
         });
     }
 

@@ -1,121 +1,117 @@
 <?php
 
+use App\Enums\IntakeStatus;
+use App\Exceptions\InvalidIntakeTransitionException;
 use App\Models\Beneficiary;
 use App\Models\Intake;
+use App\Models\IntakeStatusHistory;
 use App\Models\User;
+use App\Services\Intakes\IntakeStatusService;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Validation\ValidationException;
 
 uses(RefreshDatabase::class);
 
 /*
- * Phase 2 — intake status flow. The old AMS snapshot has no status column
- * (see PARITY_REFERENCE.md). Expected v2 transitions:
- *
- *   Draft → For review  (intakes.submit)
- *   For review → Approved  (intakes.approve)
- *   Approved → Released  (intakes.release)
- *   Return (intakes.return) requires a remark
- *   Only Draft may be deleted (intakes.delete)
- *
- * Helpers such as Intake::factory() and status constants are placeholders
- * until the schema exists. Remove ->todo() in the same PR that lands the flow.
+ * Phase 2 — intake status flow. HTTP action routes land in p3-intake-list;
+ * these cases run against IntakeStatusService. Returned intakes re-enter
+ * the flow by submit (Returned → For review). Remarks live on
+ * intake_status_histories. Only Draft is soft-deleted.
  */
 
 function amsStatusActor(array $permissions): User
 {
-    $user = User::factory()->create();
-    $user->givePermissionTo($permissions);
+    return userWithPermissions($permissions);
+}
 
-    return $user;
+function amsIntakeStatuses(): IntakeStatusService
+{
+    return app(IntakeStatusService::class);
 }
 
 it('submits a draft intake to for review', function () {
     $user = amsStatusActor(['intakes.submit', 'intakes.view']);
     $intake = Intake::factory()->draft()->create();
 
-    $this->actingAs($user)
-        ->post("/intakes/{$intake->id}/submit")
-        ->assertSuccessful();
+    amsIntakeStatuses()->submit($intake, $user);
 
-    expect($intake->fresh()->status)->toBe('for_review');
-})->todo('Phase 2: intake model, status column, and submit route are not built yet.');
+    expect($intake->fresh()->status)->toBe(IntakeStatus::ForReview);
+});
 
 it('approves an intake that is for review', function () {
     $user = amsStatusActor(['intakes.approve', 'intakes.view']);
     $intake = Intake::factory()->forReview()->create();
 
-    $this->actingAs($user)
-        ->post("/intakes/{$intake->id}/approve")
-        ->assertSuccessful();
+    amsIntakeStatuses()->approve($intake, $user);
 
-    expect($intake->fresh()->status)->toBe('approved');
-})->todo('Phase 2: approve route and approved_at (used by fund totals) are not built yet.');
+    $fresh = $intake->fresh();
+
+    expect($fresh?->status)->toBe(IntakeStatus::Approved)
+        ->and($fresh?->approved_at)->not->toBeNull()
+        ->and($fresh?->reviewed_by)->toBe($user->id);
+});
 
 it('releases an approved intake', function () {
     $user = amsStatusActor(['intakes.release', 'intakes.view']);
     $intake = Intake::factory()->approved()->create();
 
-    $this->actingAs($user)
-        ->post("/intakes/{$intake->id}/release")
-        ->assertSuccessful();
+    amsIntakeStatuses()->release($intake, $user);
 
-    expect($intake->fresh()->status)->toBe('released');
-})->todo('Phase 2: release route is not built yet.');
+    expect($intake->fresh()->status)->toBe(IntakeStatus::Released);
+});
 
 it('returns a returnable intake when a remark is provided', function () {
     $user = amsStatusActor(['intakes.return', 'intakes.view']);
     $intake = Intake::factory()->forReview()->create();
 
-    $this->actingAs($user)
-        ->post("/intakes/{$intake->id}/return", [
-            'remark' => 'Supporting documents are incomplete.',
-        ])
-        ->assertSuccessful();
+    amsIntakeStatuses()->return($intake, $user, 'Supporting documents are incomplete.');
 
-    expect($intake->fresh()->status)->toBe('returned');
-    expect($intake->fresh()->return_remark)->toBe('Supporting documents are incomplete.');
-})->todo('Phase 2: confirm the implemented return target status (Returned vs Draft) and the remark column name, then remove todo.');
+    expect($intake->fresh()->status)->toBe(IntakeStatus::Returned);
+
+    $history = IntakeStatusHistory::query()->where('intake_id', $intake->id)->first();
+
+    expect($history?->remark)->toBe('Supporting documents are incomplete.');
+});
 
 it('rejects a return without a remark and leaves the status unchanged', function () {
     $user = amsStatusActor(['intakes.return', 'intakes.view']);
     $intake = Intake::factory()->forReview()->create();
     $before = $intake->status;
 
-    $this->actingAs($user)
-        ->post("/intakes/{$intake->id}/return", [
-            'remark' => '',
-        ])
-        ->assertSessionHasErrors('remark');
+    try {
+        amsIntakeStatuses()->return($intake, $user, '');
+        $this->fail('Expected a validation exception.');
+    } catch (ValidationException $exception) {
+        expect($exception->errors())->toHaveKey('remark');
+    }
 
     expect($intake->fresh()->status)->toBe($before);
-})->todo('Phase 2: Return requires a remark (PERMISSION_MATRIX.md).');
+});
 
 it('deletes a draft intake', function () {
     $user = amsStatusActor(['intakes.delete']);
     $intake = Intake::factory()->draft()->create();
 
-    $this->actingAs($user)
-        ->delete("/intakes/{$intake->id}")
-        ->assertSuccessful();
+    amsIntakeStatuses()->delete($intake, $user);
 
-    $this->assertDatabaseMissing('intakes', ['id' => $intake->id]);
-})->todo('Phase 2: confirm the table name (intakes vs general_intakes) when the schema lands.');
+    $this->assertSoftDeleted($intake);
+});
 
 it('does not delete a non-draft intake even when the user has intakes.delete', function (string $state) {
     $user = amsStatusActor(['intakes.delete']);
     $intake = Intake::factory()->{$state}()->create();
 
-    $this->actingAs($user)
-        ->delete("/intakes/{$intake->id}")
-        ->assertForbidden();
+    expect(fn () => amsIntakeStatuses()->delete($intake, $user))
+        ->toThrow(AuthorizationException::class);
 
-    $this->assertDatabaseHas('intakes', ['id' => $intake->id]);
+    $this->assertDatabaseHas('intakes', ['id' => $intake->id, 'deleted_at' => null]);
 })->with([
     'forReview',
     'approved',
     'released',
     'returned',
-])->todo('Phase 2: only Draft intakes can be deleted.');
+]);
 
 it('rejects illegal status jumps even when the caller has every intake permission', function () {
     $user = amsStatusActor([
@@ -131,11 +127,13 @@ it('rejects illegal status jumps even when the caller has every intake permissio
 
     $draft = Intake::factory()->draft()->create();
 
-    $this->actingAs($user)->post("/intakes/{$draft->id}/approve")->assertForbidden();
-    $this->actingAs($user)->post("/intakes/{$draft->id}/release")->assertForbidden();
+    expect(fn () => amsIntakeStatuses()->approve($draft, $user))
+        ->toThrow(InvalidIntakeTransitionException::class);
+    expect(fn () => amsIntakeStatuses()->release($draft, $user))
+        ->toThrow(InvalidIntakeTransitionException::class);
 
-    expect($draft->fresh()->status)->toBe('draft');
-})->todo('Phase 2: illegal transitions must fail even for a fully privileged user.');
+    expect($draft->fresh()->status)->toBe(IntakeStatus::Draft);
+});
 
 it('counts yearly fund-source totals as approved plus released by approval year', function () {
     // Planner’s proposed default, pending Elmer’s ok (TEST_PLAN.md):
@@ -155,7 +153,7 @@ it('assigns a unique per-type prefixed control number', function () {
 
     expect($first->control_number)->toMatch('/^[A-Z]+-\d{4}-\d{5}$/');
     expect($second->control_number)->not->toBe($first->control_number);
-})->todo('Phase 2: Planner default (pending Elmer’s ok) is PREFIX-YEAR-#####, e.g. MED-2026-00001, unique across types. Confirm the official prefix list when Elmer signs off.');
+})->todo('Phase 2: Planner default (pending Elmer’s ok) is PREFIX-YEAR-#####, e.g. MED-2026-00001, unique across types. Confirm the official prefix list when Elmer signs off. HTTP submit route is p3-intake-list; generator lands in p2-control-number.');
 
 it('stores amounts as decimal 12,2 and persists beneficiary_earnings', function () {
     // v2 column is beneficiary_earnings on beneficiaries (the old schema used
