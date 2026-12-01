@@ -1,5 +1,6 @@
 <?php
 
+use App\Exceptions\InvalidIntakeTransitionException;
 use App\Exceptions\MissingPermissionException;
 use App\Http\Middleware\EnsurePermission;
 use App\Http\Middleware\EnsureUserIsActive;
@@ -37,6 +38,16 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
+
+        $exceptions->render(function (InvalidIntakeTransitionException $e, Request $request) {
+            $payload = ['message' => $e->getMessage()];
+
+            if ($request->expectsJson() || $request->header('X-Inertia') || $request->is('api/*')) {
+                return response()->json($payload, 422);
+            }
+
+            return response($e->getMessage(), 422);
+        });
 
         $exceptions->respond(function (Response $response, Throwable $exception, Request $request) {
             if ($response->getStatusCode() !== 403 || $request->user() === null) {
