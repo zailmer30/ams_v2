@@ -139,6 +139,9 @@ export function DataTable<T extends { id: string | number }>({
             rowStatus(row) === 'Draft' &&
             (deletePermission === false || canAccess(deletePermission)));
     const selectedOnPage = rows.filter((row) => selected.includes(row.id));
+    const pageSizes = [...new Set([meta.perPage, 12, 25, 50])]
+        .filter((size) => Number.isFinite(size) && size > 0)
+        .sort((left, right) => left - right);
     const allSelected =
         rows.length > 0 && selectedOnPage.length === rows.length;
     const someSelected = selectedOnPage.length > 0 && !allSelected;
@@ -312,7 +315,7 @@ export function DataTable<T extends { id: string | number }>({
                                                     toggleAll(value === true)
                                                 }
                                                 aria-label="Select all rows on this page"
-                                                className="data-[state=checked]:border-zinc-900 data-[state=checked]:bg-zinc-900"
+                                                className="data-[state=checked]:border-zinc-900 data-[state=checked]:bg-zinc-900 data-[state=indeterminate]:border-zinc-900 data-[state=indeterminate]:bg-zinc-900"
                                                 disabled={loading}
                                             />
                                         </th>
@@ -421,7 +424,7 @@ export function DataTable<T extends { id: string | number }>({
                                                                   )
                                                               }
                                                               aria-label={`Select ${label}`}
-                                                              className="data-[state=checked]:border-zinc-900 data-[state=checked]:bg-zinc-900"
+                                                              className="data-[state=checked]:border-zinc-900 data-[state=checked]:bg-zinc-900 data-[state=indeterminate]:border-zinc-900 data-[state=indeterminate]:bg-zinc-900"
                                                           />
                                                       </td>
                                                   )}
@@ -484,14 +487,20 @@ export function DataTable<T extends { id: string | number }>({
                     <label className="flex items-center gap-2 text-[13px] text-zinc-500">
                         Rows
                         <select
-                            className="field h-8 w-[4.5rem] px-2 text-[13px]"
+                            className="field h-8 w-[4.5rem] px-2 text-[13px] disabled:cursor-not-allowed disabled:bg-zinc-50 disabled:text-zinc-500"
                             value={meta.perPage}
                             aria-label="Rows per page"
+                            disabled={onPerPageChange === undefined}
+                            title={
+                                onPerPageChange === undefined
+                                    ? 'This list uses a fixed page size.'
+                                    : undefined
+                            }
                             onChange={(event) =>
                                 onPerPageChange?.(Number(event.target.value))
                             }
                         >
-                            {[12, 25, 50].map((size) => (
+                            {pageSizes.map((size) => (
                                 <option key={size} value={size}>
                                     {size}
                                 </option>
