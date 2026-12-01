@@ -65,25 +65,21 @@ return [
             'method' => 'GET',
             'uri' => '/dashboard',
             'route' => 'dashboard',
+            'live' => true,
         ],
         [
             'permission' => 'users.view',
             'method' => 'GET',
             'uri' => '/users',
             'route' => 'users.index',
-        ],
-        [
-            'permission' => 'users.view',
-            'method' => 'GET',
-            'uri' => '/users/{user}',
-            'route' => 'users.show',
-            'needs' => 'user',
+            'live' => true,
         ],
         [
             'permission' => 'users.create',
             'method' => 'GET',
             'uri' => '/users/create',
             'route' => 'users.create',
+            'live' => true,
         ],
         [
             'permission' => 'users.create',
@@ -91,6 +87,7 @@ return [
             'uri' => '/users',
             'route' => 'users.store',
             'needs' => 'user-payload',
+            'live' => true,
         ],
         [
             'permission' => 'users.edit',
@@ -98,6 +95,7 @@ return [
             'uri' => '/users/{user}/edit',
             'route' => 'users.edit',
             'needs' => 'user',
+            'live' => true,
         ],
         [
             'permission' => 'users.edit',
@@ -105,6 +103,7 @@ return [
             'uri' => '/users/{user}',
             'route' => 'users.update',
             'needs' => 'user',
+            'live' => true,
         ],
         [
             'permission' => 'users.delete',
@@ -112,12 +111,14 @@ return [
             'uri' => '/users/{user}/deactivate',
             'route' => 'users.deactivate',
             'needs' => 'user',
+            'live' => true,
         ],
         [
             'permission' => 'roles.view',
             'method' => 'GET',
             'uri' => '/roles',
             'route' => 'roles.index',
+            'live' => true,
         ],
         [
             'permission' => 'roles.create',
@@ -125,6 +126,7 @@ return [
             'uri' => '/roles',
             'route' => 'roles.store',
             'needs' => 'role-payload',
+            'live' => true,
         ],
         [
             'permission' => 'roles.edit',
@@ -132,6 +134,7 @@ return [
             'uri' => '/roles/{role}',
             'route' => 'roles.update',
             'needs' => 'role',
+            'live' => true,
         ],
         [
             'permission' => 'roles.delete',
@@ -139,6 +142,7 @@ return [
             'uri' => '/roles/{role}',
             'route' => 'roles.destroy',
             'needs' => 'role',
+            'live' => true,
         ],
         [
             'permission' => 'intakes.view',
@@ -385,12 +389,16 @@ return [
             'method' => 'GET',
             'uri' => '/settings',
             'route' => 'settings.edit',
+            // Starter kit redirects GET /settings to /settings/profile for any
+            // authenticated user. It is not gated by settings.manage yet.
+            'live' => false,
         ],
         [
             'permission' => 'audit.view',
             'method' => 'GET',
-            'uri' => '/audit-logs',
-            'route' => 'audit-logs.index',
+            'uri' => '/audit',
+            'route' => 'audit.index',
+            'live' => true,
         ],
     ],
 

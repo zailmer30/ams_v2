@@ -148,31 +148,34 @@ it('rate limits repeated failed login attempts', function () {
 });
 
 it('allows a user with dashboard.view to open the dashboard', function () {
-    $user = User::factory()->create();
-    $user->givePermissionTo('dashboard.view');
+    $user = userWithPermissions(['dashboard.view']);
 
     $this->actingAs($user)
         ->get('/dashboard')
-        ->assertOk();
-})->todo('Enable once dashboard.view is enforced on GET /dashboard. Confirm the Inertia component name when asserting page props.');
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->component('dashboard'));
+});
 
 it('denies an authenticated user without dashboard.view', function () {
     $user = User::factory()->create();
 
     $this->actingAs($user)
         ->get('/dashboard')
-        ->assertForbidden();
-})->todo('Phase 0: dashboard requires dashboard.view. A user with no role or permission must get 403, not an empty 200.');
+        ->assertForbidden()
+        ->assertInertia(fn ($page) => $page
+            ->component('errors/403')
+            ->where('permission', 'dashboard.view'));
+});
 
 it('rejects login for a deactivated user', function () {
-    $user = User::factory()->create([
-        'deactivated_at' => now(),
-    ]);
+    $user = User::factory()->create();
+    $user->forceFill(['deactivated_at' => now()])->save();
 
     $this->from('/login')->post('/login', [
         'email' => $user->email,
         'password' => 'password',
-    ])->assertRedirect('/login');
+    ])->assertRedirect('/login')
+        ->assertSessionHasErrors('email');
 
     $this->assertGuest();
-})->todo('Phase 0: users are deactivated, never deleted. Confirm the deactivated_at (or is_active) column name, then remove todo.');
+});
