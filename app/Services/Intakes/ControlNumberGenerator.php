@@ -26,7 +26,7 @@ class ControlNumberGenerator
             ]);
         }
 
-        $year = (int) now()->year;
+        $year = $this->currentYear();
 
         ControlNumberSequence::query()->insertOrIgnore([
             'intake_type' => $type->value,
@@ -59,5 +59,15 @@ class ControlNumberGenerator
             '{year}' => (string) $year,
             '{sequence}' => str_pad((string) $value, 5, '0', STR_PAD_LEFT),
         ]);
+    }
+
+    /**
+     * Calendar year for a new control number, in intakes.timezone.
+     */
+    public function currentYear(): int
+    {
+        $timezone = (string) config('intakes.timezone', 'Asia/Manila');
+
+        return (int) now()->timezone($timezone)->year;
     }
 }

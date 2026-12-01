@@ -5,6 +5,7 @@ use App\Enums\IntakeType;
 use App\Models\Intake;
 use App\Services\Intakes\ControlNumberGenerator;
 use App\Services\Intakes\IntakeStatusService;
+use Illuminate\Support\Carbon;
 
 function controlNumberStatuses(): IntakeStatusService
 {
@@ -48,16 +49,32 @@ it('keeps a separate sequence per intake type', function () {
 it('resets the sequence on year rollover', function () {
     $user = userWithPermissions(['intakes.submit']);
 
-    $this->travelTo(now()->setDate(2026, 12, 31));
+    $this->travelTo(Carbon::parse('2026-12-31 08:00:00', 'UTC'));
     $thisYear = Intake::factory()->draft()->create(['intake_type' => IntakeType::GuaranteeLetter]);
     controlNumberStatuses()->submit($thisYear, $user);
 
-    $this->travelTo(now()->setDate(2027, 1, 1));
+    $this->travelTo(Carbon::parse('2027-01-01 00:00:00', 'UTC'));
     $nextYear = Intake::factory()->draft()->create(['intake_type' => IntakeType::GuaranteeLetter]);
     controlNumberStatuses()->submit($nextYear, $user);
 
     expect($thisYear->fresh()->control_number)->toBe('MED-2026-00001')
         ->and($nextYear->fresh()->control_number)->toBe('MED-2027-00001');
+});
+
+it('uses the Manila calendar year when UTC is still the previous year', function () {
+    Carbon::setTestNow(Carbon::parse('2027-01-01 07:00:00', 'Asia/Manila'));
+
+    expect(config('app.timezone'))->toBe('UTC')
+        ->and(config('intakes.timezone'))->toBe('Asia/Manila')
+        ->and(now()->year)->toBe(2026)
+        ->and(now()->timezone('Asia/Manila')->toDateTimeString())->toBe('2027-01-01 07:00:00');
+
+    $user = userWithPermissions(['intakes.submit']);
+    $intake = Intake::factory()->draft()->create(['intake_type' => IntakeType::GuaranteeLetter]);
+
+    controlNumberStatuses()->submit($intake, $user);
+
+    expect($intake->fresh()->control_number)->toBe('MED-2027-00001');
 });
 
 it('does not assign a control number on draft save', function () {

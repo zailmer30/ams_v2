@@ -35,4 +35,17 @@ return [
         'Cheque' => 'CHQ',
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Intake calendar timezone
+    |--------------------------------------------------------------------------
+    |
+    | Application timezone stays UTC. Control numbers and yearly fund totals
+    | use this timezone so a submit at 2027-01-01 07:00 Asia/Manila is 2027
+    | even when UTC is still 2026-12-31.
+    |
+    */
+
+    'timezone' => env('INTAKE_TIMEZONE', 'Asia/Manila'),
+
 ];
