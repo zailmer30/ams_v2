@@ -13,6 +13,15 @@ uses(RefreshDatabase::class);
  * of a referenced user must fail even if a raw query is attempted.
  */
 
+it('creates a deactivated user from the factory state', function () {
+    $user = User::factory()->deactivated()->create();
+
+    expect($user->deactivated_at)->not->toBeNull();
+    $this->assertDatabaseHas('users', [
+        'id' => $user->id,
+    ]);
+});
+
 it('deactivates a user instead of deleting the row', function () {
     $actor = userWithPermissions(['users.delete']);
     $target = User::factory()->create();
@@ -58,4 +67,4 @@ it('rejects deleting a user who is referenced as processed_by or reviewed_by', f
     expect($deleted)->toBeFalse();
     $this->assertDatabaseHas('users', ['id' => $processor->id]);
     $this->assertDatabaseHas('intakes', ['id' => $intake->id]);
-})->todo('Phase 2: processed_by and reviewed_by are RESTRICT (not cascade). The old app used onDelete cascade, which would delete intakes. Confirm the table and column names when the schema lands.');
+});

@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Beneficiary;
 use App\Models\Intake;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -157,16 +158,18 @@ it('assigns a unique per-type prefixed control number', function () {
 })->todo('Phase 2: Planner default (pending Elmer’s ok) is PREFIX-YEAR-#####, e.g. MED-2026-00001, unique across types. Confirm the official prefix list when Elmer signs off.');
 
 it('stores amounts as decimal 12,2 and persists beneficiary_earnings', function () {
-    $user = amsStatusActor(['intakes.create', 'intakes.view']);
-
-    // v2 column is beneficiary_earnings (the old schema used beneficiary_earning
-    // while the form posted beneficiary_earnings). assistance_amount and
-    // earnings are decimal(12,2), not strings.
-    $intake = Intake::factory()->create([
-        'assistance_amount' => '1500.50',
+    // v2 column is beneficiary_earnings on beneficiaries (the old schema used
+    // beneficiary_earning on the intake row while the form posted
+    // beneficiary_earnings). assistance_amount and earnings are decimal(12,2).
+    $beneficiary = Beneficiary::factory()->create([
         'beneficiary_earnings' => '8000.00',
     ]);
 
+    $intake = Intake::factory()->create([
+        'assistance_amount' => '1500.50',
+        'beneficiary_id' => $beneficiary->id,
+    ]);
+
     expect($intake->fresh()->assistance_amount)->toEqual('1500.50');
-    expect($intake->fresh()->beneficiary_earnings)->toEqual('8000.00');
-})->todo('Phase 2: assert decimal(12,2) columns and the beneficiary_earnings field name once the schema lands.');
+    expect($intake->fresh()->beneficiary->beneficiary_earnings)->toEqual('8000.00');
+});

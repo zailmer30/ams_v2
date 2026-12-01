@@ -1,0 +1,14 @@
+---
+description: AMS v2 project rules
+alwaysApply: true
+---
+- Stack: Laravel 13 + Inertia 2 + React/TypeScript + Tailwind 4, Fortify, Pest, spatie/laravel-permission.
+- Follow `.cursor/plans/ams_v2_build.plan.md`. Work one todo at a time, in its listed order, in a small pull request that passes CI.
+- Permissions are `{module}.{action}` from the seeder (37 total). Always check on the server; use `can()` / `useCan()` from `resources/js/lib/can.ts` only to hide UI.
+- Amounts are decimal(12,2). Use real FKs and soft deletes. Users are deactivated, never deleted. Only Draft intakes can be deleted.
+- No budget table. Fund sources show yearly accumulated totals computed from intakes.
+- Kiosk and TV payloads never contain names or personal data.
+- UI: gray with one accent token `#1F64E0`, status colors only for statuses and actions, Lucide icons, no Davsurians branding, responsive from mobile to desktop.
+- Never edit the old AMS.
+- Never commit `.env`, keys or database dumps. Real secrets live only in the server's `.env` and GitHub Actions secrets. Never paste them into the Cursor chat. Production runs with `APP_DEBUG=false`.
+- Write Pest tests for every feature and turn the matching QA todo tests live.

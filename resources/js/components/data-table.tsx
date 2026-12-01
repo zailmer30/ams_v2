@@ -1,6 +1,6 @@
-import { router } from '@inertiajs/react';
-import { ArrowDown, ArrowUp, CircleAlert } from 'lucide-react';
-import { useEffect, useId, useState, type ReactNode } from 'react';
+import { router, usePage } from '@inertiajs/react';
+import { ArrowDown, ArrowUp, CircleAlert, Search } from 'lucide-react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { EmptyState } from '@/components/empty-state';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -9,7 +9,10 @@ import {
     TooltipContent,
     TooltipTrigger,
 } from '@/components/ui/tooltip';
+import { useSlashFocus } from '@/hooks/use-slash-focus';
 import { useCan } from '@/lib/can';
+import { TABLE_PAGE_SIZES, type TableQuery } from '@/lib/table-query';
+import { visitTable } from '@/lib/table-visit';
 import { cn } from '@/lib/utils';
 
 export type DataTableColumn<T> = {
@@ -34,6 +37,14 @@ export type DataTableSort = {
     direction: 'asc' | 'desc';
 };
 
+export type DataTableSearch = {
+    value: string;
+    placeholder?: string;
+    label?: string;
+};
+
+export type DataTableVisit = (patch: TableQuery) => void;
+
 export type DataTableProps<T extends { id: string | number }> = {
     columns: DataTableColumn<T>[];
     rows: T[];
@@ -42,6 +53,10 @@ export type DataTableProps<T extends { id: string | number }> = {
     onSortChange?: (sort: DataTableSort) => void;
     onPageChange?: (page: number) => void;
     onPerPageChange?: (perPage: number) => void;
+    resource?: string;
+    query?: TableQuery;
+    search?: DataTableSearch;
+    filterControls?: ReactNode | ((visit: DataTableVisit) => ReactNode);
     selected?: Array<T['id']>;
     onSelectedChange?: (ids: Array<T['id']>) => void;
     canDelete?: (row: T) => boolean;
@@ -114,6 +129,10 @@ export function DataTable<T extends { id: string | number }>({
     onSortChange,
     onPageChange,
     onPerPageChange,
+    resource,
+    query = {},
+    search: searchConfig,
+    filterControls,
     selected = [],
     onSelectedChange,
     canDelete,
@@ -129,7 +148,11 @@ export function DataTable<T extends { id: string | number }>({
     getRowLabel,
 }: DataTableProps<T>) {
     const canAccess = useCan();
+    const page = usePage();
     const captionId = useId();
+    const searchRef = useRef<HTMLInputElement>(null);
+    const queryRef = useRef(query);
+    const [search, setSearch] = useState(searchConfig?.value ?? '');
     const mayDelete =
         Boolean(onDelete) &&
         (deletePermission === false || canAccess(deletePermission));
@@ -139,7 +162,7 @@ export function DataTable<T extends { id: string | number }>({
             rowStatus(row) === 'Draft' &&
             (deletePermission === false || canAccess(deletePermission)));
     const selectedOnPage = rows.filter((row) => selected.includes(row.id));
-    const pageSizes = [...new Set([meta.perPage, 12, 25, 50])]
+    const pageSizes = [...new Set([...TABLE_PAGE_SIZES, meta.perPage])]
         .filter((size) => Number.isFinite(size) && size > 0)
         .sort((left, right) => left - right);
     const allSelected =
@@ -150,6 +173,51 @@ export function DataTable<T extends { id: string | number }>({
 
         return row ? !deletable(row) : true;
     });
+    const showSearch = searchConfig !== undefined;
+    const controls =
+        typeof filterControls === 'function' ? null : filterControls;
+
+    queryRef.current = query;
+
+    useSlashFocus(searchRef);
+
+    const visit: DataTableVisit = (patch) => {
+        if (resource === undefined) {
+            return;
+        }
+
+        visitTable(page.url, queryRef.current, patch, resource);
+    };
+
+    const renderedControls =
+        typeof filterControls === 'function' ? filterControls(visit) : controls;
+
+    useEffect(() => {
+        if (document.activeElement === searchRef.current) {
+            return;
+        }
+
+        setSearch(searchConfig?.value ?? '');
+    }, [searchConfig?.value]);
+
+    useEffect(() => {
+        if (!showSearch || resource === undefined) {
+            return;
+        }
+
+        const handle = window.setTimeout(() => {
+            const next = search.trim();
+            const current = String(queryRef.current.search ?? '').trim();
+
+            if (next === current) {
+                return;
+            }
+
+            visitTable(page.url, queryRef.current, { search: next }, resource);
+        }, 300);
+
+        return () => window.clearTimeout(handle);
+    }, [page.url, resource, search, showSearch]);
 
     if (variant === 'state') {
         return (
@@ -216,24 +284,71 @@ export function DataTable<T extends { id: string | number }>({
     };
 
     const changeSort = (column: string) => {
-        if (!onSortChange) {
-            return;
-        }
+        const next: DataTableSort =
+            sort?.column === column
+                ? {
+                      column,
+                      direction: sort.direction === 'asc' ? 'desc' : 'asc',
+                  }
+                : { column, direction: 'asc' };
 
-        if (sort?.column === column) {
-            onSortChange({
-                column,
-                direction: sort.direction === 'asc' ? 'desc' : 'asc',
-            });
-
-            return;
-        }
-
-        onSortChange({ column, direction: 'asc' });
+        onSortChange?.(next);
+        visit({ sort: next.column, direction: next.direction });
     };
+
+    const changePage = (nextPage: number) => {
+        onPageChange?.(nextPage);
+        visit({ page: nextPage });
+    };
+
+    const changePerPage = (perPage: number) => {
+        onPerPageChange?.(perPage);
+        visit({ per_page: perPage });
+    };
+
+    const canChangePage = onPageChange !== undefined || resource !== undefined;
+    const canChangePerPage =
+        onPerPageChange !== undefined || resource !== undefined;
 
     return (
         <div className="card overflow-hidden">
+            {(showSearch || renderedControls) && (
+                <div className="border-b border-zinc-200 p-3">
+                    <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+                        {searchConfig !== undefined && (
+                            <form
+                                className="relative min-w-0 flex-1"
+                                onSubmit={(event) => {
+                                    event.preventDefault();
+                                    visit({ search: search.trim() });
+                                }}
+                            >
+                                <label className="relative block">
+                                    <span className="sr-only">
+                                        {searchConfig.label ?? 'Search'}
+                                    </span>
+                                    <Search
+                                        className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-zinc-400"
+                                        aria-hidden
+                                    />
+                                    <input
+                                        ref={searchRef}
+                                        className="field h-9 pr-3 pl-9 text-[13px]"
+                                        value={search}
+                                        placeholder={
+                                            searchConfig.placeholder ?? 'Search'
+                                        }
+                                        onChange={(event) =>
+                                            setSearch(event.target.value)
+                                        }
+                                    />
+                                </label>
+                            </form>
+                        )}
+                        {renderedControls}
+                    </div>
+                </div>
+            )}
             {toolbar}
             {selected.length > 0 && (
                 <div className="flex flex-wrap items-center gap-2 border-y border-zinc-200 bg-zinc-50 px-3 py-2">
@@ -490,14 +605,14 @@ export function DataTable<T extends { id: string | number }>({
                             className="field h-8 w-[4.5rem] px-2 text-[13px] disabled:cursor-not-allowed disabled:bg-zinc-50 disabled:text-zinc-500"
                             value={meta.perPage}
                             aria-label="Rows per page"
-                            disabled={onPerPageChange === undefined}
+                            disabled={!canChangePerPage}
                             title={
-                                onPerPageChange === undefined
-                                    ? 'This list uses a fixed page size.'
-                                    : undefined
+                                canChangePerPage
+                                    ? undefined
+                                    : 'This list uses a fixed page size.'
                             }
                             onChange={(event) =>
-                                onPerPageChange?.(Number(event.target.value))
+                                changePerPage(Number(event.target.value))
                             }
                         >
                             {pageSizes.map((size) => (
@@ -511,8 +626,8 @@ export function DataTable<T extends { id: string | number }>({
                         type="button"
                         variant="outline"
                         size="sm"
-                        disabled={meta.currentPage <= 1}
-                        onClick={() => onPageChange?.(meta.currentPage - 1)}
+                        disabled={!canChangePage || meta.currentPage <= 1}
+                        onClick={() => changePage(meta.currentPage - 1)}
                     >
                         Prev
                     </Button>
@@ -542,7 +657,7 @@ export function DataTable<T extends { id: string | number }>({
                                             ? 'bg-zinc-900 text-white'
                                             : 'text-zinc-600 hover:bg-zinc-100',
                                     )}
-                                    onClick={() => onPageChange?.(item)}
+                                    onClick={() => changePage(item)}
                                 >
                                     {item}
                                 </button>
@@ -552,8 +667,10 @@ export function DataTable<T extends { id: string | number }>({
                         type="button"
                         variant="outline"
                         size="sm"
-                        disabled={meta.currentPage >= meta.lastPage}
-                        onClick={() => onPageChange?.(meta.currentPage + 1)}
+                        disabled={
+                            !canChangePage || meta.currentPage >= meta.lastPage
+                        }
+                        onClick={() => changePage(meta.currentPage + 1)}
                     >
                         Next
                     </Button>
