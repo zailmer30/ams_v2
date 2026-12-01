@@ -25,6 +25,11 @@ import {
     DropdownMenuContent,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import {
+    Tooltip,
+    TooltipContent,
+    TooltipTrigger,
+} from '@/components/ui/tooltip';
 import { useCurrentUrl } from '@/hooks/use-current-url';
 import { useInitials } from '@/hooks/use-initials';
 import { useCan } from '@/lib/can';
@@ -140,6 +145,65 @@ export function AppSidebar({
                                         ? awaitingReviewCount
                                         : null;
 
+                                const row = (
+                                    <>
+                                        <Icon
+                                            className={cn(
+                                                'nav-ic size-4 shrink-0',
+                                                active
+                                                    ? 'text-brand'
+                                                    : 'text-zinc-500',
+                                                !item.available &&
+                                                    'text-zinc-400',
+                                            )}
+                                            strokeWidth={1.75}
+                                            aria-hidden
+                                        />
+                                        <span className="truncate">
+                                            {item.title}
+                                        </span>
+                                        {(badge !== null ||
+                                            !item.available) && (
+                                            <span className="ml-auto flex items-center gap-1.5">
+                                                {badge !== null && (
+                                                    <span className="rounded-full bg-zinc-100 px-1.5 text-[11px] font-medium text-zinc-600 tabular-nums">
+                                                        {badge}
+                                                    </span>
+                                                )}
+                                                {!item.available && (
+                                                    <span className="text-[10px] font-medium tracking-wide text-zinc-500 uppercase">
+                                                        Soon
+                                                    </span>
+                                                )}
+                                            </span>
+                                        )}
+                                    </>
+                                );
+
+                                if (!item.available) {
+                                    return (
+                                        <li key={item.title}>
+                                            <Tooltip>
+                                                <TooltipTrigger asChild>
+                                                    <span className="block">
+                                                        <button
+                                                            type="button"
+                                                            disabled
+                                                            aria-disabled="true"
+                                                            className="flex h-9 w-full cursor-not-allowed items-center gap-2.5 rounded-lg px-2.5 text-left text-[13px] text-zinc-400 disabled:opacity-100"
+                                                        >
+                                                            {row}
+                                                        </button>
+                                                    </span>
+                                                </TooltipTrigger>
+                                                <TooltipContent>
+                                                    Coming soon
+                                                </TooltipContent>
+                                            </Tooltip>
+                                        </li>
+                                    );
+                                }
+
                                 return (
                                     <li key={item.title}>
                                         <Link
@@ -147,50 +211,15 @@ export function AppSidebar({
                                             aria-current={
                                                 active ? 'page' : undefined
                                             }
-                                            aria-disabled={
-                                                item.available
-                                                    ? undefined
-                                                    : true
-                                            }
-                                            title={
-                                                item.available
-                                                    ? undefined
-                                                    : 'This screen ships in a later pull request'
-                                            }
-                                            prefetch={item.available}
-                                            onClick={(event) => {
-                                                if (!item.available) {
-                                                    event.preventDefault();
-
-                                                    return;
-                                                }
-
-                                                onNavigate?.();
-                                            }}
+                                            prefetch
+                                            onClick={() => onNavigate?.()}
                                             className={cn(
                                                 'nav-link flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-[13px] text-zinc-600 hover:bg-zinc-50',
                                                 active &&
                                                     'bg-zinc-100 font-semibold text-zinc-950',
                                             )}
                                         >
-                                            <Icon
-                                                className={cn(
-                                                    'nav-ic size-4 shrink-0',
-                                                    active
-                                                        ? 'text-brand'
-                                                        : 'text-zinc-500',
-                                                )}
-                                                strokeWidth={1.75}
-                                                aria-hidden
-                                            />
-                                            <span className="truncate">
-                                                {item.title}
-                                            </span>
-                                            {badge !== null && (
-                                                <span className="ml-auto rounded-full bg-zinc-100 px-1.5 text-[11px] font-medium text-zinc-600 tabular-nums">
-                                                    {badge}
-                                                </span>
-                                            )}
+                                            {row}
                                         </Link>
                                     </li>
                                 );

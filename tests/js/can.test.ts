@@ -4,6 +4,7 @@ import {
     navigation,
     visibleNavigation,
 } from '../../resources/js/lib/navigation.ts';
+import { formatSyncedTime } from '../../resources/js/lib/time.ts';
 
 const allow = (permissions: readonly string[]) => (permission: string) =>
     can(permissions, permission);
@@ -53,3 +54,32 @@ assert.equal(
     reportsOnly.some((group) => group.label === 'Records'),
     false,
 );
+
+const visible = visibleNavigation(navigation, () => true);
+const unavailable = visible.flatMap((group) =>
+    group.items.filter((item) => !item.available).map((item) => item.title),
+);
+const available = visible.flatMap((group) =>
+    group.items.filter((item) => item.available).map((item) => item.title),
+);
+
+assert.deepEqual(unavailable, [
+    'General Intakes',
+    'Reports',
+    'Assistances',
+    'Payees',
+    'Fund Sources',
+    'Municipalities',
+    'Counter',
+    'Queue display',
+    'Services',
+    'Settings',
+]);
+assert.deepEqual(available, [
+    'Dashboard',
+    'Users',
+    'Roles & Permissions',
+    'Audit log',
+]);
+
+assert.equal(formatSyncedTime(new Date('2026-12-01T02:51:00Z')), '10:51 AM');

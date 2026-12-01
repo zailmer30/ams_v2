@@ -17,6 +17,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { useInitials } from '@/hooks/use-initials';
 import { useCan } from '@/lib/can';
+import { formatSyncedTime } from '@/lib/time';
 import type { BreadcrumbItem } from '@/types';
 
 export function AppShell({
@@ -58,12 +59,7 @@ function StaffShell({
     );
     const [open, setOpen] = useState(() => page.url.includes('drawer=open'));
     const [searchOpen, setSearchOpen] = useState(false);
-    const [syncedAt] = useState(() =>
-        new Date().toLocaleTimeString('en-US', {
-            hour: 'numeric',
-            minute: '2-digit',
-        }),
-    );
+    const [syncedAt] = useState(() => formatSyncedTime(new Date()));
     const user = page.props.auth.user;
     const rawCount = page.props.awaitingReviewCount;
     const awaitingReviewCount = typeof rawCount === 'number' ? rawCount : null;
