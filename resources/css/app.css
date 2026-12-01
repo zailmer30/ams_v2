@@ -5,17 +5,25 @@
 @source '../views';
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 
+/*
+ * Dark utilities stay class-based so prefers-color-scheme cannot restyle the
+ * staff app. The .dark class is never applied. TV tokens live under
+ * [data-theme="tv"] only.
+ */
 @custom-variant dark (&:is(.dark *));
 
 @theme {
     --font-sans:
-        'Instrument Sans', ui-sans-serif, system-ui, sans-serif,
-        'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
-        'Noto Color Emoji';
+        Inter, ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji',
+        'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
 
+    /* Button / field radius is 8px. Cards use --radius-card (14px) separately. */
     --radius-lg: var(--radius);
     --radius-md: calc(var(--radius) - 2px);
     --radius-sm: calc(var(--radius) - 4px);
+    --radius-card: 0.875rem;
+    --radius-xl: 1rem;
+    --radius-2xl: 1rem;
 
     --color-background: var(--background);
     --color-foreground: var(--foreground);
@@ -28,6 +36,7 @@
 
     --color-primary: var(--primary);
     --color-primary-foreground: var(--primary-foreground);
+    --color-primary-hover: var(--primary-hover);
 
     --color-secondary: var(--secondary);
     --color-secondary-foreground: var(--secondary-foreground);
@@ -35,6 +44,7 @@
     --color-muted: var(--muted);
     --color-muted-foreground: var(--muted-foreground);
 
+    /* shadcn "accent" = muted hover surface (zinc-100), not the brand blue. */
     --color-accent: var(--accent);
     --color-accent-foreground: var(--accent-foreground);
 
@@ -44,6 +54,10 @@
     --color-border: var(--border);
     --color-input: var(--input);
     --color-ring: var(--ring);
+
+    /* Brand blue: charts, focus, active nav icon. Stays #1F64E0 if primary is switched to black. */
+    --color-brand: var(--brand);
+    --color-brand-soft: var(--brand-soft);
 
     --color-chart-1: var(--chart-1);
     --color-chart-2: var(--chart-2);
@@ -59,85 +73,361 @@
     --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
     --color-sidebar-border: var(--sidebar-border);
     --color-sidebar-ring: var(--sidebar-ring);
+
+    --color-status-draft-bg: var(--status-draft-bg);
+    --color-status-draft-fg: var(--status-draft-fg);
+    --color-status-draft-ring: var(--status-draft-ring);
+    --color-status-draft-dot: var(--status-draft-dot);
+    --color-status-review-bg: var(--status-review-bg);
+    --color-status-review-fg: var(--status-review-fg);
+    --color-status-review-ring: var(--status-review-ring);
+    --color-status-review-dot: var(--status-review-dot);
+    --color-status-approved-bg: var(--status-approved-bg);
+    --color-status-approved-fg: var(--status-approved-fg);
+    --color-status-approved-ring: var(--status-approved-ring);
+    --color-status-approved-dot: var(--status-approved-dot);
+    --color-status-released-bg: var(--status-released-bg);
+    --color-status-released-fg: var(--status-released-fg);
+    --color-status-released-ring: var(--status-released-ring);
+    --color-status-released-dot: var(--status-released-dot);
+    --color-status-returned-bg: var(--status-returned-bg);
+    --color-status-returned-fg: var(--status-returned-fg);
+    --color-status-returned-ring: var(--status-returned-ring);
+    --color-status-returned-dot: var(--status-returned-dot);
+
+    --color-status-waiting-bg: var(--status-draft-bg);
+    --color-status-waiting-fg: var(--status-draft-fg);
+    --color-status-waiting-ring: var(--status-draft-ring);
+    --color-status-waiting-dot: var(--status-draft-dot);
+    --color-status-called-bg: var(--status-review-bg);
+    --color-status-called-fg: var(--status-review-fg);
+    --color-status-called-ring: var(--status-review-ring);
+    --color-status-called-dot: var(--status-review-dot);
+    --color-status-serving-bg: var(--status-approved-bg);
+    --color-status-serving-fg: var(--status-approved-fg);
+    --color-status-serving-ring: var(--status-approved-ring);
+    --color-status-serving-dot: var(--status-approved-dot);
+    --color-status-done-bg: var(--status-released-bg);
+    --color-status-done-fg: var(--status-released-fg);
+    --color-status-done-ring: var(--status-released-ring);
+    --color-status-done-dot: var(--status-released-dot);
+    --color-status-skipped-bg: var(--status-returned-bg);
+    --color-status-skipped-fg: var(--status-returned-fg);
+    --color-status-skipped-ring: var(--status-returned-ring);
+    --color-status-skipped-dot: var(--status-returned-dot);
+    --color-status-transferred-bg: var(--status-transferred-bg);
+    --color-status-transferred-fg: var(--status-transferred-fg);
+    --color-status-transferred-ring: var(--status-transferred-ring);
+    --color-status-transferred-dot: var(--status-transferred-dot);
+
+    --shadow-btn-primary:
+        0 1px 2px rgba(0, 0, 0, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    --shadow-btn-outline: 0 1px 2px rgba(0, 0, 0, 0.04);
+    --shadow-field: 0 1px 2px rgba(0, 0, 0, 0.03);
+    --shadow-card: 0 1px 2px rgba(16, 24, 40, 0.03);
+    --shadow-widget-pill: 0 8px 30px rgba(0, 0, 0, 0.12);
+    --shadow-widget-card: 0 16px 50px rgba(0, 0, 0, 0.16);
+    --shadow-widget-bar: 0 -6px 20px rgba(0, 0, 0, 0.06);
+    --shadow-focus-brand: 0 0 0 3px var(--brand-soft);
+    --shadow-focus-error: 0 0 0 3px rgba(220, 38, 38, 0.1);
 }
 
+/*
+ * Light mode (staff app, kiosk).
+ * Primary action colour. DEFAULT = blue. To use black instead, replace the
+ * next two lines with:
+ *   --primary: #0A0A0A;
+ *   --primary-hover: #262626;
+ * --brand (charts, focus ring, active nav icon) stays blue either way.
+ */
 :root {
-    --background: oklch(1 0 0);
-    --foreground: oklch(0.145 0 0);
-    --card: oklch(1 0 0);
-    --card-foreground: oklch(0.145 0 0);
-    --popover: oklch(1 0 0);
-    --popover-foreground: oklch(0.145 0 0);
-    --primary: oklch(0.205 0 0);
-    --primary-foreground: oklch(0.985 0 0);
-    --secondary: oklch(0.97 0 0);
-    --secondary-foreground: oklch(0.205 0 0);
-    --muted: oklch(0.97 0 0);
-    --muted-foreground: oklch(0.556 0 0);
-    --accent: oklch(0.97 0 0);
-    --accent-foreground: oklch(0.205 0 0);
-    --destructive: oklch(0.577 0.245 27.325);
-    --destructive-foreground: oklch(0.577 0.245 27.325);
-    --border: oklch(0.922 0 0);
-    --input: oklch(0.922 0 0);
-    --ring: oklch(0.87 0 0);
-    --chart-1: oklch(0.646 0.222 41.116);
-    --chart-2: oklch(0.6 0.118 184.704);
-    --chart-3: oklch(0.398 0.07 227.392);
-    --chart-4: oklch(0.828 0.189 84.429);
-    --chart-5: oklch(0.769 0.188 70.08);
-    --radius: 0.625rem;
-    --sidebar: oklch(0.985 0 0);
-    --sidebar-foreground: oklch(0.145 0 0);
-    --sidebar-primary: oklch(0.205 0 0);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.97 0 0);
-    --sidebar-accent-foreground: oklch(0.205 0 0);
-    --sidebar-border: oklch(0.922 0 0);
-    --sidebar-ring: oklch(0.87 0 0);
+    --primary: #1f64e0;
+    --primary-hover: #1a55c0;
+    --primary-foreground: #ffffff;
+
+    --brand: #1f64e0;
+    --brand-soft: rgba(31, 100, 224, 0.1);
+    --ring: rgba(31, 100, 224, 0.45);
+
+    --background: #f4f4f5;
+    --foreground: #18181b;
+
+    --card: #ffffff;
+    --card-foreground: #18181b;
+    --card-border: #e7e7ea;
+
+    --popover: #ffffff;
+    --popover-foreground: #18181b;
+
+    --secondary: #f4f4f5;
+    --secondary-foreground: #18181b;
+
+    --muted: #f4f4f5;
+    --muted-foreground: #71717a;
+
+    --accent: #f4f4f5;
+    --accent-foreground: #09090b;
+
+    --destructive: #dc2626;
+    --destructive-foreground: #b91c1c;
+
+    --border: #e4e4e7;
+    --input: #e4e4e7;
+
+    --chart-1: #1f64e0;
+    --chart-2: #27272a;
+    --chart-3: #d4d4d8;
+    --chart-4: #10b981;
+    --chart-5: #f59e0b;
+
+    --radius: 0.5rem;
+
+    --sidebar: #ffffff;
+    --sidebar-foreground: #52525b;
+    --sidebar-primary: #09090b;
+    --sidebar-primary-foreground: #ffffff;
+    --sidebar-accent: #f4f4f5;
+    --sidebar-accent-foreground: #09090b;
+    --sidebar-border: #e4e4e7;
+    --sidebar-ring: rgba(31, 100, 224, 0.45);
+
+    --status-draft-bg: #f4f4f5;
+    --status-draft-fg: #3f3f46;
+    --status-draft-ring: #e4e4e7;
+    --status-draft-dot: #a1a1aa;
+    --status-review-bg: #fffbeb;
+    --status-review-fg: #92400e;
+    --status-review-ring: #fde68a;
+    --status-review-dot: #f59e0b;
+    --status-approved-bg: #f0f9ff;
+    --status-approved-fg: #075985;
+    --status-approved-ring: #bae6fd;
+    --status-approved-dot: #0ea5e9;
+    --status-released-bg: #ecfdf5;
+    --status-released-fg: #065f46;
+    --status-released-ring: #a7f3d0;
+    --status-released-dot: #10b981;
+    --status-returned-bg: #fef2f2;
+    --status-returned-fg: #b91c1c;
+    --status-returned-ring: #fecaca;
+    --status-returned-dot: #ef4444;
+    --status-transferred-bg: #f5f3ff;
+    --status-transferred-fg: #5b21b6;
+    --status-transferred-ring: #ddd6fe;
+    --status-transferred-dot: #8b5cf6;
+
+    --qw-bottom: 0px;
 }
 
-.dark {
-    --background: oklch(0.145 0 0);
-    --foreground: oklch(0.985 0 0);
-    --card: oklch(0.145 0 0);
-    --card-foreground: oklch(0.985 0 0);
-    --popover: oklch(0.145 0 0);
-    --popover-foreground: oklch(0.985 0 0);
-    --primary: oklch(0.985 0 0);
-    --primary-foreground: oklch(0.205 0 0);
-    --secondary: oklch(0.269 0 0);
-    --secondary-foreground: oklch(0.985 0 0);
-    --muted: oklch(0.269 0 0);
-    --muted-foreground: oklch(0.708 0 0);
-    --accent: oklch(0.269 0 0);
-    --accent-foreground: oklch(0.985 0 0);
-    --destructive: oklch(0.396 0.141 25.723);
-    --destructive-foreground: oklch(0.637 0.237 25.331);
-    --border: oklch(0.269 0 0);
-    --input: oklch(0.269 0 0);
-    --ring: oklch(0.439 0 0);
-    --chart-1: oklch(0.488 0.243 264.376);
-    --chart-2: oklch(0.696 0.17 162.48);
-    --chart-3: oklch(0.769 0.188 70.08);
-    --chart-4: oklch(0.627 0.265 303.9);
-    --chart-5: oklch(0.645 0.246 16.439);
-    --sidebar: oklch(0.205 0 0);
-    --sidebar-foreground: oklch(0.985 0 0);
-    --sidebar-primary: oklch(0.985 0 0);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.269 0 0);
-    --sidebar-accent-foreground: oklch(0.985 0 0);
-    --sidebar-border: oklch(0.269 0 0);
-    --sidebar-ring: oklch(0.439 0 0);
+/*
+ * TV display only. Put data-theme="tv" on that page's root.
+ * Do not hook these tokens to .dark or prefers-color-scheme.
+ */
+[data-theme='tv'] {
+    --background: #09090b;
+    --foreground: #ffffff;
+    --card: #18181b;
+    --card-foreground: #ffffff;
+    --card-border: rgba(255, 255, 255, 0.1);
+    --popover: #18181b;
+    --popover-foreground: #ffffff;
+    --muted: #18181b;
+    --muted-foreground: #a1a1aa;
+    --accent: rgba(255, 255, 255, 0.05);
+    --accent-foreground: #ffffff;
+    --border: rgba(255, 255, 255, 0.1);
+    --input: rgba(255, 255, 255, 0.1);
+    --ring: #fbbf24;
+    --primary: #fbbf24;
+    --primary-hover: #f59e0b;
+    --primary-foreground: #09090b;
+    --sidebar: #09090b;
+    --sidebar-foreground: #ffffff;
+    color-scheme: dark;
 }
 
 @layer base {
     * {
-        @apply border-border outline-ring/50;
+        @apply border-border;
+    }
+
+    html {
+        color-scheme: light;
+        -webkit-font-smoothing: antialiased;
+        font-feature-settings: 'cv11', 'ss01';
     }
 
     body {
-        @apply bg-background text-foreground;
+        @apply bg-background font-sans text-foreground;
+    }
+
+    .tnum {
+        font-variant-numeric: tabular-nums;
+    }
+
+    :focus-visible,
+    .is-focus {
+        outline: 2px solid var(--brand);
+        outline-offset: 2px;
+    }
+}
+
+@layer components {
+    .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        height: 2.25rem;
+        padding: 0 0.875rem;
+        border-radius: var(--radius);
+        font-size: 0.8125rem;
+        font-weight: 500;
+        white-space: nowrap;
+        transition:
+            background 0.15s,
+            border-color 0.15s,
+            box-shadow 0.15s;
+    }
+
+    .btn-sm {
+        height: 2rem;
+        padding: 0 0.625rem;
+        font-size: 0.75rem;
+    }
+
+    .btn-primary {
+        background: var(--primary);
+        color: var(--primary-foreground);
+        box-shadow: var(--shadow-btn-primary);
+    }
+
+    .btn-primary:hover {
+        background: var(--primary-hover);
+    }
+
+    .btn-outline {
+        background: #fff;
+        color: #18181b;
+        border: 1px solid #e4e4e7;
+        box-shadow: var(--shadow-btn-outline);
+    }
+
+    .btn-outline:hover {
+        background: #fafafa;
+        border-color: #d4d4d8;
+    }
+
+    .btn-ghost {
+        color: #3f3f46;
+    }
+
+    .btn-ghost:hover {
+        background: #f4f4f5;
+    }
+
+    .btn:disabled,
+    .btn[disabled] {
+        opacity: 0.45;
+        cursor: not-allowed;
+    }
+
+    .field {
+        width: 100%;
+        height: 2.5rem;
+        border: 1px solid #e4e4e7;
+        background: #fff;
+        border-radius: var(--radius);
+        padding: 0 0.75rem;
+        font-size: 0.875rem;
+        color: #18181b;
+        box-shadow: var(--shadow-field);
+    }
+
+    .field::placeholder {
+        color: #71717a;
+    }
+
+    .field:focus,
+    .field.is-focus {
+        outline: none;
+        border-color: var(--brand);
+        box-shadow: var(--shadow-focus-brand);
+    }
+
+    .field[aria-invalid='true'] {
+        border-color: #dc2626;
+        box-shadow: var(--shadow-focus-error);
+    }
+
+    .field:disabled {
+        background: #fafafa;
+        color: #a1a1aa;
+    }
+
+    .card {
+        background: #fff;
+        border: 1px solid var(--card-border, #e7e7ea);
+        border-radius: var(--radius-card);
+        box-shadow: var(--shadow-card);
+    }
+
+    .nav-link[aria-current='page'] {
+        background: #f4f4f5;
+        color: #09090b;
+        font-weight: 600;
+    }
+
+    .nav-link[aria-current='page'] .nav-ic {
+        color: var(--brand);
+    }
+
+    .skeleton {
+        background: linear-gradient(
+            90deg,
+            #ebebee 0%,
+            #dedee3 50%,
+            #ebebee 100%
+        );
+        background-size: 200% 100%;
+        border-radius: 0.375rem;
+        animation: ams-sh 1.4s ease-in-out infinite;
+    }
+
+    @keyframes ams-sh {
+        0% {
+            background-position: 200% 0;
+        }
+
+        100% {
+            background-position: -200% 0;
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .skeleton {
+            animation: none;
+        }
+
+        .staff-drawer {
+            transition: none;
+        }
+    }
+
+    /*
+     * Divider is painted on the staff shell, not the body, so login and the
+     * welcome page do not pick up a 240px white stripe.
+     */
+    @media (min-width: 1024px) {
+        .staff-shell {
+            background: linear-gradient(
+                to right,
+                #fff 0,
+                #fff 239px,
+                #e4e4e7 239px,
+                #e4e4e7 240px,
+                #f4f4f5 240px
+            );
+        }
     }
 }
