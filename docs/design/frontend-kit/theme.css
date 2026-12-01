@@ -1,0 +1,409 @@
+/*
+ * AMS v2 theme tokens
+ * --------------------
+ * Drop into the Laravel 13 React starter kit (Inertia 3 + React 19 + TypeScript +
+ * Tailwind 4 + shadcn/ui). Merge these tokens into resources/css/app.css:
+ *   - keep the kit's @import 'tailwindcss', @import 'tw-animate-css', and @source rules
+ *   - replace @theme font-sans, the :root block, and do not enable a site-wide .dark theme
+ *   - load Inter (weights 400, 500, 600, 700) instead of Instrument Sans
+ *
+ * Source of truth: /workspace/ams/design/mockups/src/common.py (and the HTML it generates).
+ * Hex values below match that file and Tailwind's default zinc / status palettes.
+ *
+ * PRIMARY ACTION COLOUR
+ *   Default is the hrisV2 blue. To switch primary actions (btn-primary, New intake,
+ *   Call next, Save, Submit, Print ticket, …) to black, change the two --primary*
+ *   lines marked below. --brand (charts, focus ring, active nav icon) stays blue
+ *   either way. Other chrome (tabs, pagination, toggles, stepper, selected kiosk
+ *   chips) stays zinc/black in both themes — see png/dashboard-blue.png vs dashboard.png.
+ *
+ * DARK TOKENS
+ *   Only the public TV display uses a dark surface. Scope them with [data-theme="tv"]
+ *   on that page's root. Do not hook dark tokens to .dark or prefers-color-scheme
+ *   for the staff app.
+ */
+
+@theme {
+  --font-sans: Inter, ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji',
+    'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+
+  /* Button / field radius is 8px. Cards use --radius-card (14px) separately. */
+  --radius-lg: var(--radius);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-card: 0.875rem;
+  --radius-xl: 1rem;
+  --radius-2xl: 1rem;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-hover: var(--primary-hover);
+
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+
+  /* shadcn "accent" = muted hover surface (zinc-100), not the brand blue. */
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  /* Brand blue: charts, focus, active nav icon. Stays #1F64E0 if primary is switched to black. */
+  --color-brand: var(--brand);
+  --color-brand-soft: var(--brand-soft);
+
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  /* Status badges — intakes */
+  --color-status-draft-bg: var(--status-draft-bg);
+  --color-status-draft-fg: var(--status-draft-fg);
+  --color-status-draft-ring: var(--status-draft-ring);
+  --color-status-draft-dot: var(--status-draft-dot);
+  --color-status-review-bg: var(--status-review-bg);
+  --color-status-review-fg: var(--status-review-fg);
+  --color-status-review-ring: var(--status-review-ring);
+  --color-status-review-dot: var(--status-review-dot);
+  --color-status-approved-bg: var(--status-approved-bg);
+  --color-status-approved-fg: var(--status-approved-fg);
+  --color-status-approved-ring: var(--status-approved-ring);
+  --color-status-approved-dot: var(--status-approved-dot);
+  --color-status-released-bg: var(--status-released-bg);
+  --color-status-released-fg: var(--status-released-fg);
+  --color-status-released-ring: var(--status-released-ring);
+  --color-status-released-dot: var(--status-released-dot);
+  --color-status-returned-bg: var(--status-returned-bg);
+  --color-status-returned-fg: var(--status-returned-fg);
+  --color-status-returned-ring: var(--status-returned-ring);
+  --color-status-returned-dot: var(--status-returned-dot);
+
+  /* Status badges — queue (Waiting shares Draft tokens; Called shares For review; Serving shares Approved; Done shares Released; Skipped shares Returned) */
+  --color-status-waiting-bg: var(--status-draft-bg);
+  --color-status-waiting-fg: var(--status-draft-fg);
+  --color-status-waiting-ring: var(--status-draft-ring);
+  --color-status-waiting-dot: var(--status-draft-dot);
+  --color-status-called-bg: var(--status-review-bg);
+  --color-status-called-fg: var(--status-review-fg);
+  --color-status-called-ring: var(--status-review-ring);
+  --color-status-called-dot: var(--status-review-dot);
+  --color-status-serving-bg: var(--status-approved-bg);
+  --color-status-serving-fg: var(--status-approved-fg);
+  --color-status-serving-ring: var(--status-approved-ring);
+  --color-status-serving-dot: var(--status-approved-dot);
+  --color-status-done-bg: var(--status-released-bg);
+  --color-status-done-fg: var(--status-released-fg);
+  --color-status-done-ring: var(--status-released-ring);
+  --color-status-done-dot: var(--status-released-dot);
+  --color-status-skipped-bg: var(--status-returned-bg);
+  --color-status-skipped-fg: var(--status-returned-fg);
+  --color-status-skipped-ring: var(--status-returned-ring);
+  --color-status-skipped-dot: var(--status-returned-dot);
+  --color-status-transferred-bg: var(--status-transferred-bg);
+  --color-status-transferred-fg: var(--status-transferred-fg);
+  --color-status-transferred-ring: var(--status-transferred-ring);
+  --color-status-transferred-dot: var(--status-transferred-dot);
+
+  --shadow-btn-primary: 0 1px 2px rgba(0, 0, 0, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  --shadow-btn-outline: 0 1px 2px rgba(0, 0, 0, 0.04);
+  --shadow-field: 0 1px 2px rgba(0, 0, 0, 0.03);
+  --shadow-card: 0 1px 2px rgba(16, 24, 40, 0.03);
+  --shadow-widget-pill: 0 8px 30px rgba(0, 0, 0, 0.12);
+  --shadow-widget-card: 0 16px 50px rgba(0, 0, 0, 0.16);
+  --shadow-widget-bar: 0 -6px 20px rgba(0, 0, 0, 0.06);
+  --shadow-focus-brand: 0 0 0 3px var(--brand-soft);
+  --shadow-focus-error: 0 0 0 3px rgba(220, 38, 38, 0.1);
+}
+
+/* ===== Light mode (staff app, kiosk) ===== */
+:root {
+  /* Primary action colour. DEFAULT = blue. To use black instead, replace the next two lines with:
+   *   --primary: #0A0A0A;
+   *   --primary-hover: #262626;
+   */
+  --primary: #1F64E0;
+  --primary-hover: #1A55C0;
+  --primary-foreground: #ffffff;
+
+  /* Brand accent — charts, focus, active nav icon. Not switched with --primary. */
+  --brand: #1F64E0;
+  --brand-soft: rgba(31, 100, 224, 0.1);
+  --ring: rgba(31, 100, 224, 0.45);
+
+  --background: #f4f4f5; /* page canvas (zinc-100) */
+  --foreground: #18181b; /* zinc-900 */
+
+  --card: #ffffff;
+  --card-foreground: #18181b;
+  --card-border: #e7e7ea; /* slightly off zinc-200; used by .card */
+
+  --popover: #ffffff;
+  --popover-foreground: #18181b;
+
+  --secondary: #f4f4f5;
+  --secondary-foreground: #18181b;
+
+  --muted: #f4f4f5;
+  --muted-foreground: #71717a; /* zinc-500 */
+
+  /* shadcn hover / selected surface */
+  --accent: #f4f4f5;
+  --accent-foreground: #09090b;
+
+  --destructive: #dc2626; /* field error border / red-600 */
+  --destructive-foreground: #b91c1c; /* red-700 body */
+
+  --border: #e4e4e7; /* zinc-200 */
+  --input: #e4e4e7;
+
+  --chart-1: #1f64e0; /* brand; donut "Guarantee Letter" and area fill */
+  --chart-2: #27272a; /* zinc-800; donut "Cash Advance" */
+  --chart-3: #d4d4d8; /* zinc-300; donut "Cheque" */
+  --chart-4: #10b981;
+  --chart-5: #f59e0b;
+
+  --radius: 0.5rem; /* buttons, fields, nav links */
+
+  --sidebar: #ffffff;
+  --sidebar-foreground: #52525b; /* zinc-600 idle nav */
+  --sidebar-primary: #09090b;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #f4f4f5; /* current page row */
+  --sidebar-accent-foreground: #09090b;
+  --sidebar-border: #e4e4e7;
+  --sidebar-ring: rgba(31, 100, 224, 0.45);
+
+  /* Intake statuses (Tailwind amber / sky / emerald / red / zinc) */
+  --status-draft-bg: #f4f4f5;
+  --status-draft-fg: #3f3f46;
+  --status-draft-ring: #e4e4e7;
+  --status-draft-dot: #a1a1aa;
+  --status-review-bg: #fffbeb; /* amber-50 */
+  --status-review-fg: #92400e; /* amber-800 */
+  --status-review-ring: #fde68a; /* amber-200 */
+  --status-review-dot: #f59e0b; /* amber-500 */
+  --status-approved-bg: #f0f9ff; /* sky-50 */
+  --status-approved-fg: #075985; /* sky-800 */
+  --status-approved-ring: #bae6fd; /* sky-200 */
+  --status-approved-dot: #0ea5e9; /* sky-500 */
+  --status-released-bg: #ecfdf5; /* emerald-50 */
+  --status-released-fg: #065f46; /* emerald-800 */
+  --status-released-ring: #a7f3d0; /* emerald-200 */
+  --status-released-dot: #10b981; /* emerald-500 */
+  --status-returned-bg: #fef2f2; /* red-50 */
+  --status-returned-fg: #b91c1c; /* red-700 */
+  --status-returned-ring: #fecaca; /* red-200 */
+  --status-returned-dot: #ef4444; /* red-500 */
+  --status-transferred-bg: #f5f3ff; /* violet-50 */
+  --status-transferred-fg: #5b21b6; /* violet-800 */
+  --status-transferred-ring: #ddd6fe; /* violet-200 */
+  --status-transferred-dot: #8b5cf6; /* violet-500 */
+
+  /* Queue widget offset: set to the sticky footer height so the widget sits above it. */
+  --qw-bottom: 0px;
+}
+
+/*
+ * TV display only. Put data-theme="tv" on the page root (the <html> or layout wrapper).
+ * Surfaces are zinc-950 / zinc-900; type is white / zinc-400; calling accents are amber.
+ */
+[data-theme='tv'] {
+  --background: #09090b; /* zinc-950 */
+  --foreground: #ffffff;
+  --card: #18181b; /* zinc-900 panels */
+  --card-foreground: #ffffff;
+  --card-border: rgba(255, 255, 255, 0.1);
+  --popover: #18181b;
+  --popover-foreground: #ffffff;
+  --muted: #18181b;
+  --muted-foreground: #a1a1aa;
+  --accent: rgba(255, 255, 255, 0.05);
+  --accent-foreground: #ffffff;
+  --border: rgba(255, 255, 255, 0.1);
+  --input: rgba(255, 255, 255, 0.1);
+  --ring: #fbbf24; /* amber-400 calling ring */
+  --primary: #fbbf24;
+  --primary-hover: #f59e0b;
+  --primary-foreground: #09090b;
+  --sidebar: #09090b;
+  --sidebar-foreground: #ffffff;
+}
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    font-feature-settings: 'cv11', 'ss01';
+  }
+
+  body {
+    @apply bg-background font-sans text-foreground;
+  }
+
+  .tnum {
+    font-variant-numeric: tabular-nums;
+  }
+
+  :focus-visible,
+  .is-focus {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+  }
+}
+
+/* Recipes matching common.py so early PRs can land before every shadcn wrapper is done. */
+@layer components {
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    height: 2.25rem;
+    padding: 0 0.875rem;
+    border-radius: var(--radius);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    white-space: nowrap;
+    transition: background 0.15s, border-color 0.15s, box-shadow 0.15s;
+  }
+  .btn-sm {
+    height: 2rem;
+    padding: 0 0.625rem;
+    font-size: 0.75rem;
+  }
+  .btn-primary {
+    background: var(--primary);
+    color: var(--primary-foreground);
+    box-shadow: var(--shadow-btn-primary);
+  }
+  .btn-primary:hover {
+    background: var(--primary-hover);
+  }
+  .btn-outline {
+    background: #fff;
+    color: #18181b;
+    border: 1px solid #e4e4e7;
+    box-shadow: var(--shadow-btn-outline);
+  }
+  .btn-outline:hover {
+    background: #fafafa;
+    border-color: #d4d4d8;
+  }
+  .btn-ghost {
+    color: #3f3f46;
+  }
+  .btn-ghost:hover {
+    background: #f4f4f5;
+  }
+  .btn:disabled,
+  .btn[disabled] {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .field {
+    width: 100%;
+    height: 2.5rem;
+    border: 1px solid #e4e4e7;
+    background: #fff;
+    border-radius: var(--radius);
+    padding: 0 0.75rem;
+    font-size: 0.875rem;
+    color: #18181b;
+    box-shadow: var(--shadow-field);
+  }
+  .field::placeholder {
+    color: #a1a1aa;
+  }
+  .field:focus,
+  .field.is-focus {
+    outline: none;
+    border-color: var(--brand);
+    box-shadow: var(--shadow-focus-brand);
+  }
+  .field[aria-invalid='true'] {
+    border-color: #dc2626;
+    box-shadow: var(--shadow-focus-error);
+  }
+  .field:disabled {
+    background: #fafafa;
+    color: #a1a1aa;
+  }
+
+  .card {
+    background: #fff;
+    border: 1px solid var(--card-border, #e7e7ea);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-card);
+  }
+
+  .nav-link[aria-current='page'] {
+    background: #f4f4f5;
+    color: #09090b;
+    font-weight: 600;
+  }
+  .nav-link[aria-current='page'] .nav-ic {
+    color: var(--brand);
+  }
+
+  .skeleton {
+    background: linear-gradient(90deg, #ebebee 0%, #dedee3 50%, #ebebee 100%);
+    background-size: 200% 100%;
+    border-radius: 0.375rem;
+    animation: ams-sh 1.4s ease-in-out infinite;
+  }
+  @keyframes ams-sh {
+    0% {
+      background-position: 200% 0;
+    }
+    100% {
+      background-position: -200% 0;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .skeleton {
+      animation: none;
+    }
+  }
+
+  /* Desktop staff shell: white sidebar (240px) + 1px divider + page canvas. */
+  @media (min-width: 1024px) {
+    body:not(.no-shell) {
+      background: linear-gradient(
+        to right,
+        #fff 0,
+        #fff 239px,
+        #e4e4e7 239px,
+        #e4e4e7 240px,
+        #f4f4f5 240px
+      ) !important;
+    }
+  }
+}
