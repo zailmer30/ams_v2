@@ -14,8 +14,9 @@ require_once dirname(__DIR__, 2).'/Support/helpers.php';
  * at least one route, or the completeness tests fail. Do not add one-off
  * permission tests that are not generated from that list.
  *
- * HTTP allow/deny cases stay todo until the mapped routes exist (Phase 0/1
- * for auth/roles/users; Phase 2 for intake status routes; Phase 3Q for queue).
+ * Built routes (dashboard, users, roles, audit) run allow, deny, no-role, and
+ * guest cases. Everything else stays todo until that route exists.
+ * GET /settings is the starter-kit profile redirect and is not in the live set.
  */
 
 it('lists unique module.action permission names', function () {
@@ -55,6 +56,52 @@ it('maps every permission to at least one route', function () {
     }
 });
 
+it('allows a user who has only the required permission on a built route', function (array $route) {
+    [$uri, $payload] = amsMaterializeRoute($route);
+    $user = userWithPermissions([$route['permission']]);
+    $method = strtolower($route['method']);
+
+    $response = $this->actingAs($user)->{$method}($uri, $payload);
+
+    expect($response->isForbidden())->toBeFalse();
+    expect(in_array($response->status(), [200, 201, 204, 302, 303], true))->toBeTrue();
+})->with(amsPermissionRouteDataset(true));
+
+it('denies an authenticated user who lacks the required permission on a built route', function (array $route) {
+    [$uri, $payload] = amsMaterializeRoute($route);
+    $user = User::factory()->create();
+    expect($user->getAllPermissions())->toBeEmpty();
+
+    $method = strtolower($route['method']);
+
+    $this->actingAs($user)
+        ->{$method}($uri, $payload)
+        ->assertForbidden()
+        ->assertInertia(fn ($page) => $page
+            ->component('errors/403')
+            ->where('permission', $route['permission']));
+})->with(amsPermissionRouteDataset(true));
+
+it('denies a user with no role on every built route', function (array $route) {
+    [$uri, $payload] = amsMaterializeRoute($route);
+    $user = User::factory()->create();
+    expect($user->roles)->toBeEmpty();
+
+    $method = strtolower($route['method']);
+
+    $this->actingAs($user)
+        ->{$method}($uri, $payload)
+        ->assertForbidden()
+        ->assertInertia(fn ($page) => $page->component('errors/403'));
+})->with(amsPermissionRouteDataset(true));
+
+it('redirects guests to login on every built route', function (array $route) {
+    [$uri, $payload] = amsMaterializeRoute($route);
+    $method = strtolower($route['method']);
+
+    $this->{$method}($uri, $payload)->assertRedirect('/login');
+})->with(amsPermissionRouteDataset(true));
+
 it('allows a user who has only the required permission', function (array $route) {
     $user = User::factory()->create();
     $user->givePermissionTo($route['permission']);
@@ -67,7 +114,7 @@ it('allows a user who has only the required permission', function (array $route)
 
     expect($response->isForbidden())->toBeFalse();
     expect(in_array($response->status(), [200, 201, 204, 302, 303], true))->toBeTrue();
-})->with(amsPermissionRouteDataset())->todo('Enable each row when its v2 route is registered. Still check the permission name, never a role name. Replace {intake}/{ticket}/{user} placeholders with factories (needs key on the map).');
+})->with(amsPermissionRouteDataset(false))->todo('Enable each row when its v2 route is registered. Still check the permission name, never a role name. Replace {intake}/{ticket}/{user} placeholders with factories (needs key on the map).');
 
 it('denies an authenticated user who lacks the required permission', function (array $route) {
     $user = User::factory()->create();
@@ -81,7 +128,7 @@ it('denies an authenticated user who lacks the required permission', function (a
     $this->actingAs($user)
         ->{$method}($uri, $payload)
         ->assertForbidden();
-})->with(amsPermissionRouteDataset())->todo('Enable each row when its v2 route is registered. Every mapped route must have this deny case.');
+})->with(amsPermissionRouteDataset(false))->todo('Enable each row when its v2 route is registered. Every mapped route must have this deny case.');
 
 it('denies a user with no role on every mapped route', function (array $route) {
     $user = User::factory()->create();
@@ -94,7 +141,7 @@ it('denies a user with no role on every mapped route', function (array $route) {
     $this->actingAs($user)
         ->{$method}($uri, $payload)
         ->assertForbidden();
-})->with(amsPermissionRouteDataset())->todo('Enable when protected routes exist. A user with no role must receive 403, not an empty 200.');
+})->with(amsPermissionRouteDataset(false))->todo('Enable when protected routes exist. A user with no role must receive 403, not an empty 200. GET /settings stays here: it redirects to the profile page and is not gated by settings.manage.');
 
 it('redirects guests to login on every mapped route', function (array $route) {
     $uri = amsReplaceRouteParams($route['uri']);
@@ -102,7 +149,7 @@ it('redirects guests to login on every mapped route', function (array $route) {
     $payload = $route['payload'] ?? [];
 
     $this->{$method}($uri, $payload)->assertRedirect('/login');
-})->with(amsPermissionRouteDataset())->todo('Enable when protected routes exist. Report routes must never be public (old app exposed /intake,/guarantee,/certificate,/cash,/obr,/composite).');
+})->with(amsPermissionRouteDataset(false))->todo('Enable when protected routes exist. Report routes must never be public (old app exposed /intake,/guarantee,/certificate,/cash,/obr,/composite).');
 
 it('redirects guests to login on each of the six legacy report paths', function (string $path) {
     $this->get($path)->assertRedirect('/login');

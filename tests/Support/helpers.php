@@ -1,5 +1,10 @@
 <?php
 
+use App\Authorization\PermissionCatalog;
+use App\Models\Role;
+use App\Models\User;
+use Illuminate\Support\Str;
+
 /**
  * Load this from tests/Pest.php when merging into the starter kit:
  *
@@ -23,18 +28,92 @@ if (! function_exists('amsPermissionRouteDataset')) {
     /**
      * Pest dataset: one row per mapped route, keyed for readable failure output.
      *
+     * Pass true for routes Backend has registered, false for the rest.
+     *
      * @return array<string, array{0: array<string, mixed>}>
      */
-    function amsPermissionRouteDataset(): array
+    function amsPermissionRouteDataset(?bool $live = null): array
     {
         $rows = [];
 
         foreach (amsPermissionMap()['routes'] as $route) {
+            $isLive = (bool) ($route['live'] ?? false);
+
+            if ($live !== null && $isLive !== $live) {
+                continue;
+            }
+
             $key = $route['permission'].' '.$route['method'].' '.$route['uri'];
             $rows[$key] = [$route];
         }
 
         return $rows;
+    }
+}
+
+if (! function_exists('amsMaterializeRoute')) {
+    /**
+     * Replace {user} and {role} with real ids and supply bodies that pass validation.
+     *
+     * @param  array<string, mixed>  $route
+     * @return array{0: string, 1: array<string, mixed>}
+     */
+    function amsMaterializeRoute(array $route): array
+    {
+        PermissionCatalog::sync();
+
+        $params = [];
+        $payload = is_array($route['payload'] ?? null) ? $route['payload'] : [];
+        $needs = $route['needs'] ?? null;
+        $suffix = Str::lower(Str::random(8));
+
+        if ($needs === 'user' || str_contains((string) $route['uri'], '{user}')) {
+            $subject = User::factory()->create();
+            $params['user'] = $subject->id;
+
+            if (($route['method'] ?? null) === 'PUT') {
+                $payload = [
+                    'name' => $subject->name,
+                    'email' => $subject->email,
+                ];
+            }
+        }
+
+        if ($needs === 'role' || str_contains((string) $route['uri'], '{role}')) {
+            $role = Role::query()->create([
+                'name' => 'Matrix '.$suffix,
+                'guard_name' => 'web',
+                'key' => 'matrix-'.$suffix,
+            ]);
+            $params['role'] = $role->id;
+
+            if (($route['method'] ?? null) === 'PUT') {
+                $payload = [
+                    'name' => $role->name,
+                    'description' => 'Matrix role',
+                    'permissions' => ['dashboard.view'],
+                ];
+            }
+        }
+
+        if ($needs === 'user-payload') {
+            $payload = [
+                'name' => 'Matrix User',
+                'email' => "matrix-{$suffix}@example.com",
+                'password' => 'password',
+                'password_confirmation' => 'password',
+            ];
+        }
+
+        if ($needs === 'role-payload') {
+            $payload = [
+                'name' => 'Matrix Role '.$suffix,
+                'description' => 'Created by the permission matrix.',
+                'permissions' => ['dashboard.view'],
+            ];
+        }
+
+        return [amsReplaceRouteParams((string) $route['uri'], $params), $payload];
     }
 }
 

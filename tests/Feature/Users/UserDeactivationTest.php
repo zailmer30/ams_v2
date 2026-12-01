@@ -14,34 +14,30 @@ uses(RefreshDatabase::class);
  */
 
 it('deactivates a user instead of deleting the row', function () {
-    $actor = User::factory()->create();
-    $actor->givePermissionTo('users.delete');
-
+    $actor = userWithPermissions(['users.delete']);
     $target = User::factory()->create();
 
     $this->actingAs($actor)
         ->post('/users/'.$target->id.'/deactivate')
-        ->assertSuccessful();
+        ->assertRedirect('/users/'.$target->id.'/edit');
 
     $this->assertDatabaseHas('users', [
         'id' => $target->id,
     ]);
 
     expect($target->fresh()->deactivated_at)->not->toBeNull();
-})->todo('Phase 0: users.delete deactivates; the row remains. Confirm the deactivate route and deactivated_at (or is_active) column.');
+});
 
 it('rejects a hard delete of a user row', function () {
-    $actor = User::factory()->create();
-    $actor->givePermissionTo('users.delete');
-
+    $actor = userWithPermissions(['users.delete']);
     $target = User::factory()->create();
 
     $this->actingAs($actor)
         ->delete('/users/'.$target->id)
-        ->assertForbidden();
+        ->assertStatus(405);
 
     $this->assertDatabaseHas('users', ['id' => $target->id]);
-})->todo('Phase 0: there is no hard-delete path for users. If DELETE is routed, it must deactivate or be rejected, never remove the row.');
+});
 
 it('rejects deleting a user who is referenced as processed_by or reviewed_by', function () {
     $processor = User::factory()->create();

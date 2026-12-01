@@ -1,33 +1,34 @@
 <?php
 
+use App\Models\Role;
 use App\Models\User;
+use Database\Seeders\RoleAndPermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
 
 uses(RefreshDatabase::class);
 
 /*
  * Phase 0 — dynamic roles via spatie/laravel-permission.
- * Marked todo until role routes, the seeded Super Admin role, and the audit
- * log exist. Keep the assertions; remove ->todo() when Backend lands the
- * endpoints. Check roles.view / roles.create / roles.edit / roles.delete and
- * users.view / users.create / users.edit / users.delete, never role names.
+ * Check roles.view / roles.create / roles.edit / roles.delete and
+ * users.edit / users.delete, never role names.
+ * Audit rows use actor_id. Permission edits log role.permissions_updated.
+ * User role assignment is PUT /users/{user}/roles and logs user.roles_updated.
+ * Super Admin protections are validation errors, not 403.
  * Do not use the retired names roles.manage or users.manage.
  */
 
 it('lists roles for a user with roles.view', function () {
-    $user = User::factory()->create();
-    $user->givePermissionTo('roles.view');
+    $user = userWithPermissions(['roles.view']);
 
     $this->actingAs($user)
         ->get('/roles')
-        ->assertOk();
-})->todo('Phase 0: role index route and Inertia page are not in the starter kit yet.');
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->component('roles/index'));
+});
 
 it('creates a role with a set of permissions and writes an audit log', function () {
-    $user = User::factory()->create();
-    $user->givePermissionTo('roles.create');
+    $user = userWithPermissions(['roles.create']);
 
     $this->actingAs($user)
         ->post('/roles', [
@@ -38,18 +39,20 @@ it('creates a role with a set of permissions and writes an audit log', function 
 
     $this->assertDatabaseHas('roles', ['name' => 'Reviewer']);
 
-    // Replace the table/column names with the real audit schema when it exists.
     $this->assertDatabaseHas('audit_logs', [
         'action' => 'role.created',
-        'user_id' => $user->id,
+        'actor_id' => $user->id,
     ]);
-})->todo('Phase 0: role store endpoint and audit log table are not built yet.');
+});
 
 it('updates a role permission set and writes an audit log', function () {
-    $user = User::factory()->create();
-    $user->givePermissionTo('roles.edit');
+    $user = userWithPermissions(['roles.edit']);
 
-    $role = Role::create(['name' => 'Reviewer']);
+    $role = Role::query()->create([
+        'name' => 'Reviewer',
+        'guard_name' => 'web',
+        'key' => 'reviewer',
+    ]);
     $role->givePermissionTo('intakes.view');
 
     $this->actingAs($user)
@@ -62,94 +65,103 @@ it('updates a role permission set and writes an audit log', function () {
     expect($role->fresh()->hasPermissionTo('intakes.return'))->toBeTrue();
 
     $this->assertDatabaseHas('audit_logs', [
-        'action' => 'role.updated',
-        'user_id' => $user->id,
+        'action' => 'role.permissions_updated',
+        'actor_id' => $user->id,
     ]);
-})->todo('Phase 0: role update endpoint and audit log table are not built yet.');
+});
 
 it('deletes a non-protected role and writes an audit log', function () {
-    $user = User::factory()->create();
-    $user->givePermissionTo('roles.delete');
+    $user = userWithPermissions(['roles.delete']);
 
-    $role = Role::create(['name' => 'Temporary']);
+    $role = Role::query()->create([
+        'name' => 'Temporary',
+        'guard_name' => 'web',
+        'key' => 'temporary',
+    ]);
 
     $this->actingAs($user)
         ->delete('/roles/'.$role->id)
-        ->assertRedirect();
+        ->assertRedirect('/roles');
 
     $this->assertDatabaseMissing('roles', ['id' => $role->id]);
 
     $this->assertDatabaseHas('audit_logs', [
         'action' => 'role.deleted',
-        'user_id' => $user->id,
+        'actor_id' => $user->id,
     ]);
-})->todo('Phase 0: role destroy endpoint and audit log table are not built yet.');
+});
 
 it('does not allow the seeded Super Admin role to be deleted', function () {
-    $user = User::factory()->create();
-    $user->givePermissionTo('roles.delete');
+    $user = userWithPermissions(['roles.delete']);
+    $this->seed(RoleAndPermissionSeeder::class);
 
     $superAdmin = Role::findByName('Super Admin');
 
     $this->actingAs($user)
+        ->from('/roles')
         ->delete('/roles/'.$superAdmin->id)
-        ->assertForbidden();
+        ->assertRedirect('/roles')
+        ->assertSessionHasErrors('role');
 
     $this->assertDatabaseHas('roles', ['id' => $superAdmin->id, 'name' => 'Super Admin']);
-})->todo('Phase 0: seed Super Admin and protect it from deletion.');
+});
 
 it('does not allow the Super Admin role to be stripped of its permissions', function () {
-    $user = User::factory()->create();
-    $user->givePermissionTo('roles.edit');
+    $user = userWithPermissions(['roles.edit']);
+    $this->seed(RoleAndPermissionSeeder::class);
 
     $superAdmin = Role::findByName('Super Admin');
     $before = $superAdmin->permissions()->pluck('name')->sort()->values();
 
     $this->actingAs($user)
+        ->from('/roles')
         ->put('/roles/'.$superAdmin->id, [
             'name' => 'Super Admin',
             'permissions' => [],
         ])
-        ->assertForbidden();
+        ->assertRedirect('/roles')
+        ->assertSessionHasErrors('role');
 
     $after = $superAdmin->fresh()->permissions()->pluck('name')->sort()->values();
 
     expect($after)->toEqual($before);
-})->todo('Phase 0: reject permission sync that would strip Super Admin.');
+});
 
 it('does not allow the last Super Admin user to be deactivated or demoted', function () {
-    $actor = User::factory()->create();
-    $actor->givePermissionTo(['users.delete', 'users.edit']);
+    $actor = userWithPermissions(['users.delete', 'users.edit']);
+    $this->seed(RoleAndPermissionSeeder::class);
 
-    $lastSuperAdmin = User::factory()->create();
-    $lastSuperAdmin->assignRole('Super Admin');
+    $lastSuperAdmin = User::query()->where('email', config('permissions.super_admin.email'))->firstOrFail();
 
     $this->actingAs($actor)
+        ->from('/users/'.$lastSuperAdmin->id.'/edit')
         ->post('/users/'.$lastSuperAdmin->id.'/deactivate')
-        ->assertForbidden();
+        ->assertRedirect('/users/'.$lastSuperAdmin->id.'/edit')
+        ->assertSessionHasErrors('user');
 
     expect($lastSuperAdmin->fresh()->deactivated_at)->toBeNull();
 
     $this->actingAs($actor)
-        ->put('/users/'.$lastSuperAdmin->id, [
+        ->from('/users/'.$lastSuperAdmin->id.'/edit')
+        ->put('/users/'.$lastSuperAdmin->id.'/roles', [
             'roles' => [],
         ])
-        ->assertForbidden();
+        ->assertRedirect('/users/'.$lastSuperAdmin->id.'/edit')
+        ->assertSessionHasErrors('roles');
 
     expect($lastSuperAdmin->fresh()->hasRole('Super Admin'))->toBeTrue();
-})->todo('Phase 0: last Super Admin cannot be deactivated or demoted. Users are deactivated, never deleted. Confirm the deactivated_at column name.');
+});
 
 it('allows a second Super Admin to be demoted while one remains, and audit-logs the change', function () {
-    $actor = User::factory()->create();
-    $actor->givePermissionTo('users.edit');
+    $actor = userWithPermissions(['users.edit']);
+    $this->seed(RoleAndPermissionSeeder::class);
 
-    $first = User::factory()->create();
-    $first->assignRole('Super Admin');
+    $first = User::query()->where('email', config('permissions.super_admin.email'))->firstOrFail();
     $second = User::factory()->create();
     $second->assignRole('Super Admin');
 
     $this->actingAs($actor)
-        ->put('/users/'.$second->id, [
+        ->put('/users/'.$second->id.'/roles', [
             'roles' => [],
         ])
         ->assertRedirect();
@@ -158,14 +170,18 @@ it('allows a second Super Admin to be demoted while one remains, and audit-logs 
     expect($first->fresh()->hasRole('Super Admin'))->toBeTrue();
 
     $this->assertDatabaseHas('audit_logs', [
-        'action' => 'user.roles.updated',
-        'user_id' => $actor->id,
+        'action' => 'user.roles_updated',
+        'actor_id' => $actor->id,
     ]);
-})->todo('Phase 0: user-role assignment and audit log are not built yet.');
+});
 
 it('applies a permission revocation on the next request without a redeploy', function () {
     $user = User::factory()->create();
-    $role = Role::create(['name' => 'Clerk']);
+    $role = Role::query()->create([
+        'name' => 'Clerk',
+        'guard_name' => 'web',
+        'key' => 'clerk',
+    ]);
     $role->givePermissionTo('intakes.view');
     $user->assignRole($role);
 
