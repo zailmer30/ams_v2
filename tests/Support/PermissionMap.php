@@ -149,6 +149,7 @@ return [
             'method' => 'GET',
             'uri' => '/intakes',
             'route' => 'intakes.index',
+            'live' => true,
         ],
         [
             'permission' => 'intakes.view',
@@ -156,12 +157,14 @@ return [
             'uri' => '/intakes/{intake}',
             'route' => 'intakes.show',
             'needs' => 'intake',
+            'live' => true,
         ],
         [
             'permission' => 'intakes.create',
             'method' => 'GET',
             'uri' => '/intakes/create',
             'route' => 'intakes.create',
+            'live' => true,
         ],
         [
             'permission' => 'intakes.create',
@@ -169,6 +172,7 @@ return [
             'uri' => '/intakes',
             'route' => 'intakes.store',
             'needs' => 'intake-payload',
+            'live' => true,
         ],
         [
             'permission' => 'intakes.edit',
@@ -176,6 +180,7 @@ return [
             'uri' => '/intakes/{intake}/edit',
             'route' => 'intakes.edit',
             'needs' => 'draft-intake',
+            'live' => true,
         ],
         [
             'permission' => 'intakes.edit',
@@ -183,6 +188,7 @@ return [
             'uri' => '/intakes/{intake}',
             'route' => 'intakes.update',
             'needs' => 'draft-intake',
+            'live' => true,
         ],
         [
             'permission' => 'intakes.delete',
@@ -197,6 +203,7 @@ return [
             'uri' => '/intakes/{intake}/submit',
             'route' => 'intakes.submit',
             'needs' => 'draft-intake',
+            'live' => true,
         ],
         [
             'permission' => 'intakes.approve',

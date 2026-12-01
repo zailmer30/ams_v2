@@ -46,7 +46,7 @@ export const navigation: readonly NavGroupConfig[] = [
                 href: '/intakes',
                 icon: 'intakes',
                 anyOf: ['intakes.view'],
-                available: false,
+                available: true,
                 badge: 'awaiting-review',
             },
             {

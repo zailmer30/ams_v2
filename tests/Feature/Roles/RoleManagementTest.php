@@ -1,5 +1,6 @@
 <?php
 
+use App\Authorization\PermissionCatalog;
 use App\Models\Role;
 use App\Models\User;
 use Database\Seeders\RoleAndPermissionSeeder;
@@ -176,6 +177,8 @@ it('allows a second Super Admin to be demoted while one remains, and audit-logs 
 });
 
 it('applies a permission revocation on the next request without a redeploy', function () {
+    PermissionCatalog::sync();
+
     $user = User::factory()->create();
     $role = Role::query()->create([
         'name' => 'Clerk',
@@ -191,4 +194,4 @@ it('applies a permission revocation on the next request without a redeploy', fun
     app(PermissionRegistrar::class)->forgetCachedPermissions();
 
     $this->actingAs($user)->get('/intakes')->assertForbidden();
-})->todo('Phase 0: enable when /intakes exists. On staging with several Octane workers, also tag @octane and assert a second worker sees the revocation (shared cache + register_octane_reset_listener).');
+});

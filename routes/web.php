@@ -5,6 +5,7 @@ use App\Http\Controllers\AssistanceController;
 use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\Design\FoundationController;
 use App\Http\Controllers\FundSourceController;
+use App\Http\Controllers\IntakeController;
 use App\Http\Controllers\MunicipalityController;
 use App\Http\Controllers\PayeeController;
 use App\Http\Controllers\RoleController;
@@ -59,6 +60,30 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('audit', [AuditLogController::class, 'index'])
         ->middleware('permission:audit.view')
         ->name('audit.index');
+
+    Route::get('intakes', [IntakeController::class, 'index'])
+        ->middleware('permission:intakes.view')
+        ->name('intakes.index');
+    Route::get('intakes/create', [IntakeController::class, 'create'])
+        ->middleware('permission:intakes.create')
+        ->name('intakes.create');
+    Route::post('intakes', [IntakeController::class, 'store'])
+        ->middleware('permission:intakes.create')
+        ->name('intakes.store');
+    Route::post('intakes/assessment-preview', [IntakeController::class, 'assessmentPreview'])
+        ->name('intakes.assessment-preview');
+    Route::get('intakes/{intake}', [IntakeController::class, 'show'])
+        ->middleware('permission:intakes.view')
+        ->name('intakes.show');
+    Route::get('intakes/{intake}/edit', [IntakeController::class, 'edit'])
+        ->middleware('permission:intakes.edit')
+        ->name('intakes.edit');
+    Route::put('intakes/{intake}', [IntakeController::class, 'update'])
+        ->middleware('permission:intakes.edit')
+        ->name('intakes.update');
+    Route::post('intakes/{intake}/submit', [IntakeController::class, 'submit'])
+        ->middleware('permission:intakes.submit')
+        ->name('intakes.submit');
 
     Route::get('fund-sources', [FundSourceController::class, 'index'])
         ->middleware('permission:fund_sources.view')

@@ -1,6 +1,9 @@
 <?php
 
 use App\Authorization\PermissionCatalog;
+use App\Models\Barangay;
+use App\Models\Intake;
+use App\Models\Municipality;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Support\Str;
@@ -142,7 +145,40 @@ if (! function_exists('amsMaterializeRoute')) {
             ];
         }
 
+        if ($needs === 'intake' || $needs === 'draft-intake') {
+            $intake = Intake::factory()->draft()->create();
+            $params['intake'] = $intake->id;
+        }
+
+        if ($needs === 'intake-payload' || ($needs === 'draft-intake' && ($route['method'] ?? null) === 'PUT')) {
+            $municipality = Municipality::factory()->create();
+            $barangay = Barangay::factory()->create([
+                'municipality_id' => $municipality->id,
+            ]);
+            $payload = amsIntakeDraftPayload($municipality->id, $barangay->id);
+        }
+
         return [amsReplaceRouteParams((string) $route['uri'], $params), $payload];
+    }
+}
+
+if (! function_exists('amsIntakeDraftPayload')) {
+    /**
+     * Minimum body that saves a Draft when the client is the beneficiary.
+     *
+     * @return array<string, mixed>
+     */
+    function amsIntakeDraftPayload(int $municipalityId, int $barangayId): array
+    {
+        return [
+            'client_last_name' => 'Dela Cruz',
+            'client_first_name' => 'Rosa',
+            'client_gender' => 'female',
+            'client_civil_status' => 'married',
+            'client_municipality_id' => $municipalityId,
+            'client_barangay_id' => $barangayId,
+            'client_is_beneficiary' => true,
+        ];
     }
 }
 
