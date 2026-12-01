@@ -257,7 +257,11 @@ jobs:
 
       - name: Composer audit
         continue-on-error: true
-        run: composer audit --no-interaction
+        env:
+          # setup-php sets COMPOSER_NO_AUDIT=1. Override it and audit the
+          # lock file so this job does not need a full Composer install.
+          COMPOSER_NO_AUDIT: "0"
+        run: composer audit --locked --no-interaction
 
       - name: Setup Node
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
