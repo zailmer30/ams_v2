@@ -10,7 +10,9 @@ Pest cases marked `->todo()` are collected and reported as todos. They must not 
 
 ## 1. Commands the PR job must run
 
-The workflow in `.github/workflows/tests.yml` already installs PHP and Node (`composer setup`, which runs `composer install`, copies `.env`, generates the key, migrates, `npm install`, and `npm run build`), then runs `composer ci:check`.
+The workflow in `.github/workflows/tests.yml` installs PHP and Node, then runs `composer setup` (`composer install`, copy `.env`, generate the key, migrate, `npm install`, and `npm run build`) and `composer ci:check`.
+
+`.env.example` defaults to MySQL. The PR job has no MySQL server, so the setup step exports `DB_CONNECTION=sqlite` and `DB_DATABASE=:memory:` (plus array cache, array session, and sync queue) before `composer setup`. Pest still uses the SQLite memory settings in `phpunit.xml`. Do not point that migrate at MySQL.
 
 `composer ci:check` is:
 

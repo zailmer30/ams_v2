@@ -32,6 +32,14 @@ jobs:
           node-version: '22'
 
       - name: Setup Application
+        env:
+          # .env.example defaults to MySQL. This job has no database server.
+          # phpunit.xml runs the suite on SQLite memory; setup migrate must too.
+          DB_CONNECTION: sqlite
+          DB_DATABASE: ':memory:'
+          CACHE_STORE: array
+          SESSION_DRIVER: array
+          QUEUE_CONNECTION: sync
         run: composer setup
 
       - name: Run CI Checks
