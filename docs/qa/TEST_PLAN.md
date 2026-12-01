@@ -31,13 +31,13 @@ Field-for-field checks against the old app are in `PARITY_REFERENCE.md`. Permiss
 
 ### Test levels
 
-| Level | Tooling | What it covers | When it runs |
-| --- | --- | --- | --- |
-| Unit | Pest 4 | Pure domain rules: status transition table, control-number uniqueness, fund-total query scope, permission helpers. | Every PR (CI, SQLite in-memory). |
-| Feature | Pest 4 + Laravel HTTP kernel | Routes, middleware, policies, form requests, audit log writes, Redis idempotency (when Redis is available). | Every PR on SQLite; Redis-backed cases also on staging. |
-| Inertia page assertions | Pest 4 + `assertInertia` / `Inertia::assert` | Component name, shared auth/permissions props, page props for dashboard, intake wizard, roles, settings. No browser required. | Every PR once the page exists. |
-| Browser / E2E | Playwright or Laravel Dusk (decide at the start of Phase 4) | Wizard flows, floating widget vs sticky footers, TV reconnect/offline video, kiosk ticket issue, two-tab counter races that need a real browser. | Staging / nightly in Phase 4; not required to merge Phase 0–1. |
-| Staging integration | Manual + Pest feature tags (`@staging`, `@octane`, `@redis`) | Several Octane workers, shared Redis, permission cache reset, two-tab call of the same ticket, backup-video hash sync. | Staging after deploy; not on SQLite CI. |
+| Level                   | Tooling                                                      | What it covers                                                                                                                                   | When it runs                                                   |
+| ----------------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------- |
+| Unit                    | Pest 4                                                       | Pure domain rules: status transition table, control-number uniqueness, fund-total query scope, permission helpers.                               | Every PR (CI, SQLite in-memory).                               |
+| Feature                 | Pest 4 + Laravel HTTP kernel                                 | Routes, middleware, policies, form requests, audit log writes, Redis idempotency (when Redis is available).                                      | Every PR on SQLite; Redis-backed cases also on staging.        |
+| Inertia page assertions | Pest 4 + `assertInertia` / `Inertia::assert`                 | Component name, shared auth/permissions props, page props for dashboard, intake wizard, roles, settings. No browser required.                    | Every PR once the page exists.                                 |
+| Browser / E2E           | Playwright or Laravel Dusk (decide at the start of Phase 4)  | Wizard flows, floating widget vs sticky footers, TV reconnect/offline video, kiosk ticket issue, two-tab counter races that need a real browser. | Staging / nightly in Phase 4; not required to merge Phase 0–1. |
+| Staging integration     | Manual + Pest feature tags (`@staging`, `@octane`, `@redis`) | Several Octane workers, shared Redis, permission cache reset, two-tab call of the same ticket, backup-video hash sync.                           | Staging after deploy; not on SQLite CI.                        |
 
 Skeletons for Phase 0/1 (and stubs for intake transitions and queue concurrency) live in `tests/`. Cases that depend on code not yet built are marked `->todo()` with a comment naming the blocking phase. They are syntactically valid Pest 4 PHP and must stay that way so CI can collect them.
 
@@ -45,11 +45,11 @@ Skeletons for Phase 0/1 (and stubs for intake transitions and queue concurrency)
 
 ## 2. Environments
 
-| Environment | Application stack | Data store | Notes for QA |
-| --- | --- | --- | --- |
-| Local / CI | PHP 8.3 (pinned in `.github/workflows/tests.yml`; `composer.json` allows `^8.3`), `php artisan test` / Pest 4, Vite build | SQLite **in-memory** (`:memory:`), as in the starter kit’s `phpunit.xml` | Fast, isolated, no Redis. Do not rely on MySQL-only SQL. v2 stores amounts (`assistance_amount`, `beneficiary_earnings`, and other money fields) as `decimal(12,2)` so `SUM` is correct on SQLite and MySQL/Postgres. The old app stored `assistance_amount` as a string. |
-| Staging | Laravel Octane, **several workers**, Inertia/React build | MySQL or Postgres (to be confirmed by DevOps) **plus Redis** | Redis holds one-minute idempotency keys and is the shared cache for `spatie/laravel-permission`. Per-ticket “two counters cannot call the same ticket” must still be enforced with a **database row lock**, so it holds if Redis restarts. |
-| Production | Same as staging once hosting is chosen | Same family as staging | Out of scope for Phase 0 entry. Backup-video files are stored on each TV device; an internet outage must not prevent playback of the already-synced file. |
+| Environment | Application stack                                                                                                         | Data store                                                               | Notes for QA                                                                                                                                                                                                                                                              |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Local / CI  | PHP 8.3 (pinned in `.github/workflows/tests.yml`; `composer.json` allows `^8.3`), `php artisan test` / Pest 4, Vite build | SQLite **in-memory** (`:memory:`), as in the starter kit’s `phpunit.xml` | Fast, isolated, no Redis. Do not rely on MySQL-only SQL. v2 stores amounts (`assistance_amount`, `beneficiary_earnings`, and other money fields) as `decimal(12,2)` so `SUM` is correct on SQLite and MySQL/Postgres. The old app stored `assistance_amount` as a string. |
+| Staging     | Laravel Octane, **several workers**, Inertia/React build                                                                  | MySQL or Postgres (to be confirmed by DevOps) **plus Redis**             | Redis holds one-minute idempotency keys and is the shared cache for `spatie/laravel-permission`. Per-ticket “two counters cannot call the same ticket” must still be enforced with a **database row lock**, so it holds if Redis restarts.                                |
+| Production  | Same as staging once hosting is chosen                                                                                    | Same family as staging                                                   | Out of scope for Phase 0 entry. Backup-video files are stored on each TV device; an internet outage must not prevent playback of the already-synced file.                                                                                                                 |
 
 CI does not start Octane and does not require Redis. Any test that needs Redis, Octane workers, or a real TV/kiosk is tagged and skipped in CI (`->skip()` or `->todo()` until staging jobs exist).
 
@@ -101,10 +101,10 @@ Sprint lengths in the product plan are estimates until the team confirms them. T
 **Entry**
 
 - Decisions that change the schema are answered, or a documented default is accepted for the first migration:
-  - import old intakes vs start empty;
-  - control-number format (must be unique across intake types);
-  - fund totals: Released only vs Approved + Released (current default below);
-  - copy vs fix the OBR governor field and the hardcoded certificate barangay text.
+    - import old intakes vs start empty;
+    - control-number format (must be unique across intake types);
+    - fund totals: Released only vs Approved + Released (current default below);
+    - copy vs fix the OBR governor field and the hardcoded certificate barangay text.
 - Backend migrations for intakes, status columns, fund sources, and audit tables are available to testers.
 
 **Exit**
@@ -141,10 +141,10 @@ Sprint lengths in the product plan are estimates until the team confirms them. T
 **Exit**
 
 - Queue concurrency tests are no longer stubs:
-  - parallel issue does not create duplicate ticket numbers;
-  - two counters cannot call the same ticket (database row lock, still holds if Redis restarts);
-  - a repeated press with the same one-minute idempotency key returns the same result across workers;
-  - a stale tab cannot change a ticket that has already moved (state checks on the ticket).
+    - parallel issue does not create duplicate ticket numbers;
+    - two counters cannot call the same ticket (database row lock, still holds if Redis restarts);
+    - a repeated press with the same one-minute idempotency key returns the same result across workers;
+    - a stale tab cannot change a ticket that has already moved (state checks on the ticket).
 - Settings page shows each TV’s backup-video sync as Synced, Syncing, or Not synced yet. A new upload returns every TV to Not synced until it reports the new hash. A missed health check is alerted.
 - Widget cooldown (“Calling…”, 2 seconds) is covered by a page or E2E test. Widget is hidden on the Counter page and sits above sticky form footers on the wizard.
 
@@ -166,13 +166,13 @@ Sprint lengths in the product plan are estimates until the team confirms them. T
 
 ## 4. Defect severity
 
-| Severity | Meaning | Examples | Release rule |
-| --- | --- | --- | --- |
-| Critical | Data loss, wrong money, security hole, or the core intake/queue path is unusable. | Duplicate or colliding control numbers issued to clients; two counters serving the same ticket; unauthenticated report URLs; a user without `intakes.approve` can approve; fund totals include Drafts when the rule says otherwise; real client PII in logs or CI fixtures. | Must fix before the phase exits and before go-live. |
-| High | Major feature wrong or blocked, with a painful workaround. | Return without a remark succeeds; permission change does not apply on other Octane workers until restart; only Draft should be deletable but Approved can be deleted; TV never leaves “Not synced yet” after a successful hash match. | Must fix before go-live; should fix before the phase exits. |
-| Medium | Feature works incorrectly in a narrower case, or a parity field is wrong. | Certificate still hardcodes a barangay if the decision was to fix it; family table prints the wrong column; earnings field does not persist; widget covers the Next button on one breakpoint. | Fix in the current or next sprint; do not accumulate into UAT unmarked. |
-| Low | Minor functional or copy issue with a clear workaround. | Confusing helper text; sort order on a list; missing optional empty-state. | Fix when it is cheap; not a phase-exit blocker. |
-| Cosmetic | Visual only, no data or access impact. | Spacing, unused typography, icon alignment. | Batch in UI polish; not a phase-exit blocker unless it breaks the agreed theme (once black vs blue is chosen). |
+| Severity | Meaning                                                                           | Examples                                                                                                                                                                                                                                                                    | Release rule                                                                                                   |
+| -------- | --------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| Critical | Data loss, wrong money, security hole, or the core intake/queue path is unusable. | Duplicate or colliding control numbers issued to clients; two counters serving the same ticket; unauthenticated report URLs; a user without `intakes.approve` can approve; fund totals include Drafts when the rule says otherwise; real client PII in logs or CI fixtures. | Must fix before the phase exits and before go-live.                                                            |
+| High     | Major feature wrong or blocked, with a painful workaround.                        | Return without a remark succeeds; permission change does not apply on other Octane workers until restart; only Draft should be deletable but Approved can be deleted; TV never leaves “Not synced yet” after a successful hash match.                                       | Must fix before go-live; should fix before the phase exits.                                                    |
+| Medium   | Feature works incorrectly in a narrower case, or a parity field is wrong.         | Certificate still hardcodes a barangay if the decision was to fix it; family table prints the wrong column; earnings field does not persist; widget covers the Next button on one breakpoint.                                                                               | Fix in the current or next sprint; do not accumulate into UAT unmarked.                                        |
+| Low      | Minor functional or copy issue with a clear workaround.                           | Confusing helper text; sort order on a list; missing optional empty-state.                                                                                                                                                                                                  | Fix when it is cheap; not a phase-exit blocker.                                                                |
+| Cosmetic | Visual only, no data or access impact.                                            | Spacing, unused typography, icon alignment.                                                                                                                                                                                                                                 | Batch in UI polish; not a phase-exit blocker unless it breaks the agreed theme (once black vs blue is chosen). |
 
 Duplicates, environment issues, and “works as decided” items are closed as such; they do not keep a severity open.
 
@@ -182,13 +182,13 @@ Duplicates, environment issues, and “works as decided” items are closed as s
 
 These do not block Phase 0. They **do** block the expected result of later tests. **Planner has proposed the defaults below; they are pending Elmer’s ok.** Testers will use these proposed defaults and mark cases as “Planner default, pending Elmer’s ok.” If Elmer chooses differently, update this table and the matching stubs in the same change.
 
-| Decision | Why it blocks expected results | Planner’s proposed default (pending Elmer’s ok) |
-| --- | --- | --- |
-| **Fund totals: Released only vs Approved + Released** | The dashboard and yearly fund-source totals will fail or pass depending on the rule. The old widgets sum **every** intake’s `assistance_amount` with no status and filter by `created_at` (`app/Filament/Admin/Widgets/Amount.php`). v2 introduces statuses, so the old behavior cannot be the expected result. | **Approved + Released, counted by approval year.** Draft, For review, and Returned are not counted. Amounts are `decimal(12,2)`. |
-| **Control-number format** | Uniqueness, display, and search tests need a single format. The number **must be unique across types**. The old app scopes the increment by `intake_type` and writes `YYYY-MM-` plus five digits **without** a type prefix (`app/Models/GeneralIntake.php`), so different types can generate the same value. | **Per-type prefix series, unique**, e.g. `MED-2026-00001`. Tests assert uniqueness and a `PREFIX-YEAR-#####` pattern. The official prefix list is confirmed when Elmer signs off. |
-| **Priority-lane rule** | Queue call-order tests cannot assert who is next. | **Seniors, PWD, and pregnant clients are called first within each service.** Regular-lane tickets follow in issue order for that service. |
+| Decision                                                                                                | Why it blocks expected results                                                                                                                                                                                                                                                                                                                                                                  | Planner’s proposed default (pending Elmer’s ok)                                                                                                                                                                       |
+| ------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Fund totals: Released only vs Approved + Released**                                                   | The dashboard and yearly fund-source totals will fail or pass depending on the rule. The old widgets sum **every** intake’s `assistance_amount` with no status and filter by `created_at` (`app/Filament/Admin/Widgets/Amount.php`). v2 introduces statuses, so the old behavior cannot be the expected result.                                                                                 | **Approved + Released, counted by approval year.** Draft, For review, and Returned are not counted. Amounts are `decimal(12,2)`.                                                                                      |
+| **Control-number format**                                                                               | Uniqueness, display, and search tests need a single format. The number **must be unique across types**. The old app scopes the increment by `intake_type` and writes `YYYY-MM-` plus five digits **without** a type prefix (`app/Models/GeneralIntake.php`), so different types can generate the same value.                                                                                    | **Per-type prefix series, unique**, e.g. `MED-2026-00001`. Tests assert uniqueness and a `PREFIX-YEAR-#####` pattern. The official prefix list is confirmed when Elmer signs off.                                     |
+| **Priority-lane rule**                                                                                  | Queue call-order tests cannot assert who is next.                                                                                                                                                                                                                                                                                                                                               | **Seniors, PWD, and pregnant clients are called first within each service.** Regular-lane tickets follow in issue order for that service.                                                                             |
 | **Copy or fix the OBR governor field, and the hardcoded “Barangay Matti, Digos City” certificate text** | Report parity expected results change. Old OBR reads `settings('governor')->setting_value` / `setting_name` in a commented block and `->value` / `->key` in the live block (`resources/views/report/obr.blade.php`), while `settings` rows only have `key` and `value`. The certificate hardcodes `Barangay Matti, Digos City, Davao del Sur` (`resources/views/report/certificate.blade.php`). | **Fix both.** The OBR governor (name and title) comes from an **admin setting** (`settings.manage`). The certificate barangay/address comes from the **client (or beneficiary) address**, not a hardcoded place name. |
-| **Import old AMS data or start with an empty database** | Fixtures, unique-constraint tests, and UAT data volume change. An import would also have to map the old `beneficiary_earning` typo and string amounts onto v2’s `beneficiary_earnings` and `decimal(12,2)`. | **Start empty.** An optional **one-way import** may be added later; it gets its own test suite and is not mixed into happy-path seeds. |
+| **Import old AMS data or start with an empty database**                                                 | Fixtures, unique-constraint tests, and UAT data volume change. An import would also have to map the old `beneficiary_earning` typo and string amounts onto v2’s `beneficiary_earnings` and `decimal(12,2)`.                                                                                                                                                                                     | **Start empty.** An optional **one-way import** may be added later; it gets its own test suite and is not mixed into happy-path seeds.                                                                                |
 
 Related questions that affect later phases but are not required to write Phase 0/1 expected results: printed tickets vs on-screen only; number of counters and kiosks; TV/kiosk hardware; where videos come from; whether each site has steady internet; daily ticket reset time; whether a client needs a ticket before an intake; production hosting; go-live date; primary button color (black vs blue).
 
@@ -196,12 +196,12 @@ Related questions that affect later phases but are not required to write Phase 0
 
 ## 6. Traceability
 
-| Area | Artefact |
-| --- | --- |
+| Area                                                      | Artefact                                                                                                                                                      |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Permissions, allow/deny, Super Admin, audit, Octane cache | `PERMISSION_MATRIX.md`, `tests/Support/PermissionMap.php`, `tests/Feature/Permissions/PermissionMatrixTest.php`, `tests/Feature/Roles/RoleManagementTest.php` |
-| Auth | `tests/Feature/Auth/AuthenticationTest.php` |
-| Intake status, fund totals, control-number format | `tests/Feature/Intakes/IntakeStatusTransitionTest.php` |
-| Users deactivated not deleted; restrict FKs | `tests/Feature/Users/UserDeactivationTest.php` |
-| Queue concurrency, priority-lane order | `tests/Feature/Queue/QueueConcurrencyTest.php` |
-| Old-app field lists and known bugs | `PARITY_REFERENCE.md` |
-| CI commands | `CI_TESTS.md` |
+| Auth                                                      | `tests/Feature/Auth/AuthenticationTest.php`                                                                                                                   |
+| Intake status, fund totals, control-number format         | `tests/Feature/Intakes/IntakeStatusTransitionTest.php`                                                                                                        |
+| Users deactivated not deleted; restrict FKs               | `tests/Feature/Users/UserDeactivationTest.php`                                                                                                                |
+| Queue concurrency, priority-lane order                    | `tests/Feature/Queue/QueueConcurrencyTest.php`                                                                                                                |
+| Old-app field lists and known bugs                        | `PARITY_REFERENCE.md`                                                                                                                                         |
+| CI commands                                               | `CI_TESTS.md`                                                                                                                                                 |
