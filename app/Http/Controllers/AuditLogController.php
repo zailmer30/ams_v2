@@ -15,8 +15,7 @@ class AuditLogController extends Controller
         $filters = $request->filters();
 
         $logs = $request
-            ->constrain(AuditLog::query()->with('actor:id,name,email'))
-            ->latest()
+            ->order($request->constrain(AuditLog::query()->with('actor:id,name,email')))
             ->paginate($filters['per_page'])
             ->withQueryString()
             ->through(fn (AuditLog $log): array => [

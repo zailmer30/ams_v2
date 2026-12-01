@@ -249,6 +249,90 @@ test('audit index echoes applied filters and keeps them on pagination links', fu
         });
 });
 
+test('audit index sorts by created at when requested', function () {
+    $viewer = userWithPermissions(['audit.view']);
+
+    $older = AuditLog::query()->create([
+        'actor_id' => $viewer->id,
+        'action' => 'role.created',
+        'subject_type' => Role::class,
+        'subject_id' => 1,
+        'before' => null,
+        'after' => null,
+    ]);
+    $older->forceFill([
+        'created_at' => Carbon::parse('2026-11-01 08:00:00', 'Asia/Manila'),
+    ])->save();
+
+    $newer = AuditLog::query()->create([
+        'actor_id' => $viewer->id,
+        'action' => 'role.deleted',
+        'subject_type' => Role::class,
+        'subject_id' => 2,
+        'before' => null,
+        'after' => null,
+    ]);
+    $newer->forceFill([
+        'created_at' => Carbon::parse('2026-12-01 08:00:00', 'Asia/Manila'),
+    ])->save();
+
+    $this->actingAs($viewer)
+        ->get(route('audit.index', ['sort' => 'created_at', 'direction' => 'asc']))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('logs.data.0.id', $older->id)
+            ->where('logs.data.1.id', $newer->id)
+            ->where('filters.sort', 'created_at')
+            ->where('filters.direction', 'asc')
+        );
+
+    $this->actingAs($viewer)
+        ->get(route('audit.index'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('logs.data.0.id', $newer->id)
+            ->where('filters.sort', '')
+            ->where('filters.direction', '')
+        );
+});
+
+test('audit index unknown sort falls back to newest first', function () {
+    $viewer = userWithPermissions(['audit.view']);
+
+    $older = AuditLog::query()->create([
+        'actor_id' => $viewer->id,
+        'action' => 'role.created',
+        'subject_type' => Role::class,
+        'subject_id' => 1,
+        'before' => null,
+        'after' => null,
+    ]);
+    $older->forceFill([
+        'created_at' => Carbon::parse('2026-11-01 08:00:00', 'Asia/Manila'),
+    ])->save();
+
+    $newer = AuditLog::query()->create([
+        'actor_id' => $viewer->id,
+        'action' => 'role.deleted',
+        'subject_type' => Role::class,
+        'subject_id' => 2,
+        'before' => null,
+        'after' => null,
+    ]);
+    $newer->forceFill([
+        'created_at' => Carbon::parse('2026-12-01 08:00:00', 'Asia/Manila'),
+    ])->save();
+
+    $this->actingAs($viewer)
+        ->get(route('audit.index', ['sort' => 'action', 'direction' => 'asc']))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('logs.data.0.id', $newer->id)
+            ->where('filters.sort', '')
+            ->where('filters.direction', '')
+        );
+});
+
 test('users without audit view cannot read the audit log', function () {
     $user = userWithPermissions(['roles.view']);
 

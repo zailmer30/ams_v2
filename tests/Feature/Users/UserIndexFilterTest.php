@@ -158,6 +158,90 @@ test('users index pagination links keep the applied filters', function () {
         });
 });
 
+test('users index sorts by the whitelisted columns', function () {
+    $actor = userWithPermissions(['users.view']);
+    $alpha = User::factory()->create([
+        'name' => 'Alpha User',
+        'email' => 'zeta@example.com',
+    ]);
+    $beta = User::factory()->create([
+        'name' => 'Beta User',
+        'email' => 'alpha@example.com',
+    ]);
+    $alpha->forceFill(['created_at' => now()->subDay()])->save();
+    $beta->forceFill(['created_at' => now()])->save();
+
+    $this->actingAs($actor)
+        ->get(route('users.index', ['sort' => 'name', 'direction' => 'desc']))
+        ->assertOk()
+        ->assertInertia(function ($page) use ($alpha, $beta) {
+            $ids = collect($page->toArray()['props']['users']['data'])->pluck('id')->all();
+            $betaIndex = array_search($beta->id, $ids, true);
+            $alphaIndex = array_search($alpha->id, $ids, true);
+
+            expect($betaIndex)->toBeInt()
+                ->and($alphaIndex)->toBeInt()
+                ->and($betaIndex)->toBeLessThan($alphaIndex);
+
+            return $page
+                ->where('filters.sort', 'name')
+                ->where('filters.direction', 'desc');
+        });
+
+    $this->actingAs($actor)
+        ->get(route('users.index', ['sort' => 'email', 'direction' => 'asc']))
+        ->assertOk()
+        ->assertInertia(function ($page) use ($alpha, $beta) {
+            $ids = collect($page->toArray()['props']['users']['data'])->pluck('id')->all();
+            $betaIndex = array_search($beta->id, $ids, true);
+            $alphaIndex = array_search($alpha->id, $ids, true);
+
+            expect($betaIndex)->toBeInt()
+                ->and($alphaIndex)->toBeInt()
+                ->and($betaIndex)->toBeLessThan($alphaIndex);
+
+            return $page->where('filters.sort', 'email');
+        });
+
+    $this->actingAs($actor)
+        ->get(route('users.index', ['sort' => 'created_at', 'direction' => 'asc']))
+        ->assertOk()
+        ->assertInertia(function ($page) use ($alpha, $beta) {
+            $ids = collect($page->toArray()['props']['users']['data'])->pluck('id')->all();
+            $alphaIndex = array_search($alpha->id, $ids, true);
+            $betaIndex = array_search($beta->id, $ids, true);
+
+            expect($alphaIndex)->toBeInt()
+                ->and($betaIndex)->toBeInt()
+                ->and($alphaIndex)->toBeLessThan($betaIndex);
+
+            return $page->where('filters.sort', 'created_at');
+        });
+});
+
+test('users index unknown sort falls back to name order', function () {
+    $actor = userWithPermissions(['users.view']);
+    $alpha = User::factory()->create(['name' => 'Alpha User']);
+    $beta = User::factory()->create(['name' => 'Beta User']);
+
+    $this->actingAs($actor)
+        ->get(route('users.index', ['sort' => 'password', 'direction' => 'desc']))
+        ->assertOk()
+        ->assertInertia(function ($page) use ($alpha, $beta) {
+            $ids = collect($page->toArray()['props']['users']['data'])->pluck('id')->all();
+            $alphaIndex = array_search($alpha->id, $ids, true);
+            $betaIndex = array_search($beta->id, $ids, true);
+
+            expect($alphaIndex)->toBeInt()
+                ->and($betaIndex)->toBeInt()
+                ->and($alphaIndex)->toBeLessThan($betaIndex);
+
+            return $page
+                ->where('filters.sort', '')
+                ->where('filters.direction', '');
+        });
+});
+
 test('users without users view cannot list users', function () {
     $user = userWithPermissions(['dashboard.view']);
 

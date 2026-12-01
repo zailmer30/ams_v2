@@ -23,8 +23,7 @@ class UserController extends Controller
         $filters = $request->filters();
 
         $users = $request
-            ->constrain(User::query()->with('roles:id,name,is_system'))
-            ->orderBy('name')
+            ->order($request->constrain(User::query()->with('roles:id,name,is_system')))
             ->paginate($filters['per_page'])
             ->withQueryString()
             ->through(fn (User $user): array => $this->userPayload($user));
