@@ -14,7 +14,7 @@ export default function Appearance() {
                 <Heading
                     variant="small"
                     title="Appearance settings"
-                    description="Update the appearance settings for your account"
+                    description="AMS stays in light mode. A dark surface is used only on the queue TV display."
                 />
                 <AppearanceTabs />
             </div>
