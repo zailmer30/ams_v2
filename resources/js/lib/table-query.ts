@@ -69,6 +69,20 @@ export function hasActiveTableFilters(query: TableQuery): boolean {
     });
 }
 
+export function tableSortFromFilters(filters: {
+    sort: string;
+    direction: string;
+}): { column: string; direction: 'asc' | 'desc' } | null {
+    if (filters.sort.trim() === '') {
+        return null;
+    }
+
+    return {
+        column: filters.sort,
+        direction: filters.direction === 'desc' ? 'desc' : 'asc',
+    };
+}
+
 export function clearedTableQuery(query: TableQuery): TableQuery {
     const patch: TableQuery = { page: 1 };
 

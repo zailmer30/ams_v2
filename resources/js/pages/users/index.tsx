@@ -1,6 +1,6 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { MoreHorizontal, Plus, Search, Users } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { MoreHorizontal, Plus, Users } from 'lucide-react';
+import { useState } from 'react';
 import { toast } from 'sonner';
 import { AccountStatus } from '@/components/account-status';
 import { DataTable, useServerLoading } from '@/components/data-table';
@@ -22,10 +22,15 @@ import {
     DropdownMenuItem,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { useSlashFocus } from '@/hooks/use-slash-focus';
 import { useCan } from '@/lib/can';
 import { readError, sharedErrors } from '@/lib/form-errors';
 import { paginatorMeta, type LaravelPaginator } from '@/lib/paginator';
+import {
+    clearedTableQuery,
+    hasActiveTableFilters,
+    tableSortFromFilters,
+} from '@/lib/table-query';
+import { visitTable } from '@/lib/table-visit';
 import { create, deactivate, edit, index, reactivate } from '@/routes/users';
 
 type UserRow = {
@@ -43,6 +48,8 @@ type UsersPageProps = {
         role: string;
         status: string;
         per_page: number;
+        sort: string;
+        direction: string;
     };
     roles: {
         id: number | string;
@@ -53,7 +60,7 @@ type UsersPageProps = {
     }[];
 };
 
-export default function UsersIndex({ users, filters }: UsersPageProps) {
+export default function UsersIndex({ users, filters, roles }: UsersPageProps) {
     const can = useCan();
     const canView = can('users.view');
     const canCreate = can('users.create');
@@ -63,44 +70,16 @@ export default function UsersIndex({ users, filters }: UsersPageProps) {
     const selfId = page.props.auth.user?.id;
     const userError = sharedErrors(page.props.errors).user;
     const loading = useServerLoading();
-    const searchRef = useRef<HTMLInputElement>(null);
-    const [search, setSearch] = useState(filters.search);
     const [pending, setPending] = useState<UserRow | null>(null);
     const [acting, setActing] = useState(false);
-
-    useSlashFocus(searchRef);
-
-    useEffect(() => {
-        if (document.activeElement === searchRef.current) {
-            return;
-        }
-
-        setSearch(filters.search);
-    }, [filters.search]);
-
-    useEffect(() => {
-        const handle = window.setTimeout(() => {
-            if (search.trim() === filters.search) {
-                return;
-            }
-
-            const next = search.trim();
-
-            router.get(
-                index.url({
-                    query: next === '' ? {} : { search: next },
-                }),
-                {},
-                {
-                    preserveState: true,
-                    preserveScroll: true,
-                    replace: true,
-                },
-            );
-        }, 300);
-
-        return () => window.clearTimeout(handle);
-    }, [search, filters.search]);
+    const filtering = hasActiveTableFilters(filters);
+    const roleOptions =
+        filters.role !== '' && !roles.some((role) => role.key === filters.role)
+            ? [
+                  { id: filters.role, key: filters.role, name: filters.role },
+                  ...roles,
+              ]
+            : roles;
 
     function submitAccess(user: UserRow): void {
         const restoring = user.deactivated_at !== null;
@@ -177,88 +156,102 @@ export default function UsersIndex({ users, filters }: UsersPageProps) {
                 )}
                 <DataTable
                     caption="Staff accounts"
+                    resource="users"
+                    query={filters}
                     rows={users.data}
                     meta={paginatorMeta(users)}
+                    sort={tableSortFromFilters(filters)}
                     loading={loading}
                     getRowLabel={(user) => user.name}
-                    onPageChange={(nextPage) => {
-                        const query: Record<string, string | number> = {
-                            page: nextPage,
-                        };
-
-                        if (filters.search !== '') {
-                            query.search = filters.search;
-                        }
-
-                        router.get(
-                            index.url({ query }),
-                            {},
-                            {
-                                preserveState: true,
-                                preserveScroll: true,
-                            },
-                        );
+                    search={{
+                        value: filters.search,
+                        placeholder: 'Search name or email',
+                        label: 'Search users by name or email',
                     }}
+                    filterControls={(visit) => (
+                        <>
+                            <label className="flex min-w-0 items-center gap-2 text-[13px] text-zinc-600">
+                                <span className="shrink-0">Role</span>
+                                <select
+                                    className="field h-9 w-full px-2 text-[13px] sm:w-44"
+                                    value={filters.role}
+                                    aria-label="Filter by role"
+                                    onChange={(event) =>
+                                        visit({ role: event.target.value })
+                                    }
+                                >
+                                    <option value="">All roles</option>
+                                    {roleOptions.map((role) => (
+                                        <option key={role.key} value={role.key}>
+                                            {role.name}
+                                        </option>
+                                    ))}
+                                </select>
+                            </label>
+                            <label className="flex min-w-0 items-center gap-2 text-[13px] text-zinc-600">
+                                <span className="shrink-0">Status</span>
+                                <select
+                                    className="field h-9 w-full px-2 text-[13px] sm:w-40"
+                                    value={filters.status}
+                                    aria-label="Filter by status"
+                                    onChange={(event) =>
+                                        visit({ status: event.target.value })
+                                    }
+                                >
+                                    <option value="">All</option>
+                                    <option value="active">Active</option>
+                                    <option value="deactivated">
+                                        Deactivated
+                                    </option>
+                                </select>
+                            </label>
+                            {filtering && (
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={() =>
+                                        visit(clearedTableQuery(filters))
+                                    }
+                                >
+                                    Clear filters
+                                </Button>
+                            )}
+                        </>
+                    )}
                     empty={{
-                        title:
-                            filters.search === ''
-                                ? 'No users yet'
-                                : 'No users match this search',
-                        description:
-                            filters.search === ''
-                                ? 'Create a staff account to give someone access.'
-                                : 'Try a different name or email.',
-                        actions: canCreate ? (
+                        title: filtering
+                            ? 'No users match these filters'
+                            : 'No users yet',
+                        description: filtering
+                            ? 'Try a different search, role, or status.'
+                            : 'Create a staff account to give someone access.',
+                        actions: filtering ? (
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={() =>
+                                    visitTable(
+                                        page.url,
+                                        filters,
+                                        clearedTableQuery(filters),
+                                        'users',
+                                    )
+                                }
+                            >
+                                Clear filters
+                            </Button>
+                        ) : canCreate ? (
                             <Button asChild>
                                 <Link href={create.url()}>New user</Link>
                             </Button>
                         ) : undefined,
                     }}
-                    toolbar={
-                        <form
-                            className="border-b border-zinc-200 p-3"
-                            onSubmit={(event) => {
-                                event.preventDefault();
-                                const next = search.trim();
-
-                                router.get(
-                                    index.url({
-                                        query:
-                                            next === '' ? {} : { search: next },
-                                    }),
-                                    {},
-                                    {
-                                        preserveState: true,
-                                        preserveScroll: true,
-                                        replace: true,
-                                    },
-                                );
-                            }}
-                        >
-                            <label className="relative block max-w-md">
-                                <span className="sr-only">
-                                    Search users by name or email
-                                </span>
-                                <Search
-                                    className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-zinc-400"
-                                    aria-hidden
-                                />
-                                <input
-                                    ref={searchRef}
-                                    className="field h-9 pr-3 pl-9 text-[13px]"
-                                    value={search}
-                                    placeholder="Search name or email"
-                                    onChange={(event) =>
-                                        setSearch(event.target.value)
-                                    }
-                                />
-                            </label>
-                        </form>
-                    }
                     columns={[
                         {
                             id: 'name',
                             header: 'Name',
+                            sortable: true,
                             cell: (user) =>
                                 canEdit ? (
                                     <Link
@@ -276,6 +269,7 @@ export default function UsersIndex({ users, filters }: UsersPageProps) {
                         {
                             id: 'email',
                             header: 'Email',
+                            sortable: true,
                             cell: (user) => (
                                 <span className="break-all text-zinc-700">
                                     {user.email}
