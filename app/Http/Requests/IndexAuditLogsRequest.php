@@ -13,6 +13,9 @@ class IndexAuditLogsRequest extends FormRequest
 {
     public const DEFAULT_PER_PAGE = 25;
 
+    /** @var list<string> */
+    public const SORTABLE = ['created_at'];
+
     public function authorize(): bool
     {
         return $this->user()?->can('audit.view') ?? false;
@@ -27,6 +30,8 @@ class IndexAuditLogsRequest extends FormRequest
             'subject_type' => $this->trimmedQuery('subject_type'),
             'from' => $this->nullableDateQuery('from'),
             'to' => $this->nullableDateQuery('to'),
+            'sort' => $this->trimmedQuery('sort'),
+            'direction' => $this->trimmedQuery('direction'),
             'per_page' => PageSize::resolve($this->query('per_page'), self::DEFAULT_PER_PAGE),
         ]);
     }
@@ -43,15 +48,19 @@ class IndexAuditLogsRequest extends FormRequest
             'subject_type' => ['nullable', 'string', 'max:255'],
             'from' => ['nullable', 'date_format:Y-m-d'],
             'to' => ['nullable', 'date_format:Y-m-d'],
+            'sort' => ['nullable', 'string', 'max:255'],
+            'direction' => ['nullable', 'string', 'max:255'],
             'per_page' => ['integer'],
         ];
     }
 
     /**
-     * @return array{search: string, action: string, actor: string, subject_type: string, from: string, to: string, per_page: int}
+     * @return array{search: string, action: string, actor: string, subject_type: string, from: string, to: string, per_page: int, sort: string, direction: string}
      */
     public function filters(): array
     {
+        $sort = $this->sortColumn();
+
         return [
             'search' => $this->string('search')->toString(),
             'action' => $this->string('action')->toString(),
@@ -60,6 +69,8 @@ class IndexAuditLogsRequest extends FormRequest
             'from' => $this->nullableString('from'),
             'to' => $this->nullableString('to'),
             'per_page' => $this->integer('per_page'),
+            'sort' => $sort ?? '',
+            'direction' => $sort === null ? '' : $this->sortDirection(),
         ];
     }
 
@@ -123,6 +134,40 @@ class IndexAuditLogsRequest extends FormRequest
         }
 
         return $query;
+    }
+
+    /**
+     * @param  Builder<AuditLog>  $query
+     * @return Builder<AuditLog>
+     */
+    public function order(Builder $query): Builder
+    {
+        $sort = $this->sortColumn();
+
+        if ($sort === null) {
+            return $query->latest();
+        }
+
+        return $query->orderBy('created_at', $this->sortDirection());
+    }
+
+    private function sortColumn(): ?string
+    {
+        $sort = $this->string('sort')->toString();
+
+        return in_array($sort, self::SORTABLE, true) ? $sort : null;
+    }
+
+    /**
+     * @return 'asc'|'desc'
+     */
+    private function sortDirection(): string
+    {
+        if (strtolower($this->string('direction')->toString()) === 'desc') {
+            return 'desc';
+        }
+
+        return 'asc';
     }
 
     private function trimmedQuery(string $key): string

@@ -12,6 +12,9 @@ class IndexUsersRequest extends FormRequest
 {
     public const DEFAULT_PER_PAGE = 15;
 
+    /** @var list<string> */
+    public const SORTABLE = ['name', 'email', 'created_at'];
+
     public function authorize(): bool
     {
         return $this->user()?->can('viewAny', User::class) ?? false;
@@ -23,6 +26,8 @@ class IndexUsersRequest extends FormRequest
             'search' => $this->trimmedQuery('search'),
             'role' => $this->trimmedQuery('role'),
             'status' => $this->trimmedQuery('status'),
+            'sort' => $this->trimmedQuery('sort'),
+            'direction' => $this->trimmedQuery('direction'),
             'per_page' => PageSize::resolve($this->query('per_page'), self::DEFAULT_PER_PAGE),
         ]);
     }
@@ -36,20 +41,26 @@ class IndexUsersRequest extends FormRequest
             'search' => ['nullable', 'string', 'max:255'],
             'role' => ['nullable', 'string', 'max:255'],
             'status' => ['nullable', 'string', 'max:255'],
+            'sort' => ['nullable', 'string', 'max:255'],
+            'direction' => ['nullable', 'string', 'max:255'],
             'per_page' => ['integer'],
         ];
     }
 
     /**
-     * @return array{search: string, role: string, status: string, per_page: int}
+     * @return array{search: string, role: string, status: string, per_page: int, sort: string, direction: string}
      */
     public function filters(): array
     {
+        $sort = $this->sortColumn();
+
         return [
             'search' => $this->string('search')->toString(),
             'role' => $this->string('role')->toString(),
             'status' => $this->string('status')->toString(),
             'per_page' => $this->integer('per_page'),
+            'sort' => $sort ?? '',
+            'direction' => $sort === null ? '' : $this->sortDirection(),
         ];
     }
 
@@ -85,6 +96,44 @@ class IndexUsersRequest extends FormRequest
         }
 
         return $query;
+    }
+
+    /**
+     * @param  Builder<User>  $query
+     * @return Builder<User>
+     */
+    public function order(Builder $query): Builder
+    {
+        $sort = $this->sortColumn();
+
+        if ($sort === null) {
+            return $query->orderBy('name');
+        }
+
+        return match ($sort) {
+            'email' => $query->orderBy('email', $this->sortDirection()),
+            'created_at' => $query->orderBy('created_at', $this->sortDirection()),
+            default => $query->orderBy('name', $this->sortDirection()),
+        };
+    }
+
+    private function sortColumn(): ?string
+    {
+        $sort = $this->string('sort')->toString();
+
+        return in_array($sort, self::SORTABLE, true) ? $sort : null;
+    }
+
+    /**
+     * @return 'asc'|'desc'
+     */
+    private function sortDirection(): string
+    {
+        if (strtolower($this->string('direction')->toString()) === 'desc') {
+            return 'desc';
+        }
+
+        return 'asc';
     }
 
     private function trimmedQuery(string $key): string
