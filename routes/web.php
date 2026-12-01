@@ -72,18 +72,47 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->name('intakes.store');
     Route::post('intakes/assessment-preview', [IntakeController::class, 'assessmentPreview'])
         ->name('intakes.assessment-preview');
+    Route::get('intakes/export', [IntakeController::class, 'exportCsv'])
+        ->middleware('permission:intakes.export')
+        ->name('intakes.export');
+    Route::post('intakes/bulk-approve', [IntakeController::class, 'bulkApprove'])
+        ->middleware('permission:intakes.approve')
+        ->name('intakes.bulk-approve');
+    Route::delete('intakes/bulk', [IntakeController::class, 'bulkDestroy'])
+        ->middleware('permission:intakes.delete')
+        ->name('intakes.bulk-destroy');
     Route::get('intakes/{intake}', [IntakeController::class, 'show'])
         ->middleware('permission:intakes.view')
+        ->whereNumber('intake')
         ->name('intakes.show');
     Route::get('intakes/{intake}/edit', [IntakeController::class, 'edit'])
         ->middleware('permission:intakes.edit')
+        ->whereNumber('intake')
         ->name('intakes.edit');
     Route::put('intakes/{intake}', [IntakeController::class, 'update'])
         ->middleware('permission:intakes.edit')
+        ->whereNumber('intake')
         ->name('intakes.update');
     Route::post('intakes/{intake}/submit', [IntakeController::class, 'submit'])
         ->middleware('permission:intakes.submit')
+        ->whereNumber('intake')
         ->name('intakes.submit');
+    Route::post('intakes/{intake}/approve', [IntakeController::class, 'approve'])
+        ->middleware('permission:intakes.approve')
+        ->whereNumber('intake')
+        ->name('intakes.approve');
+    Route::post('intakes/{intake}/return', [IntakeController::class, 'returnIntake'])
+        ->middleware('permission:intakes.return')
+        ->whereNumber('intake')
+        ->name('intakes.return');
+    Route::post('intakes/{intake}/release', [IntakeController::class, 'release'])
+        ->middleware('permission:intakes.release')
+        ->whereNumber('intake')
+        ->name('intakes.release');
+    Route::delete('intakes/{intake}', [IntakeController::class, 'destroy'])
+        ->middleware('permission:intakes.delete')
+        ->whereNumber('intake')
+        ->name('intakes.destroy');
 
     Route::get('fund-sources', [FundSourceController::class, 'index'])
         ->middleware('permission:fund_sources.view')

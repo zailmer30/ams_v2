@@ -3,10 +3,15 @@
 namespace App\Http\Controllers;
 
 use App\Exceptions\MissingPermissionException;
+use App\Http\Requests\BulkIntakeIdsRequest;
+use App\Http\Requests\ExportIntakesRequest;
+use App\Http\Requests\IndexIntakesRequest;
 use App\Http\Requests\IntakeFormRequest;
+use App\Http\Requests\ReturnIntakeRequest;
 use App\Models\Intake;
 use App\Models\User;
 use App\Services\Intakes\IntakeAssessmentPreview;
+use App\Services\Intakes\IntakeListing;
 use App\Services\Intakes\IntakePageData;
 use App\Services\Intakes\IntakeStatusService;
 use App\Services\Intakes\IntakeWriter;
@@ -16,6 +21,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class IntakeController extends Controller
 {
@@ -24,13 +30,52 @@ class IntakeController extends Controller
         private IntakeStatusService $statuses,
         private IntakePageData $pages,
         private IntakeAssessmentPreview $preview,
+        private IntakeListing $listing,
     ) {}
 
-    public function index(): Response
+    public function index(IndexIntakesRequest $request): Response
     {
-        $this->authorize('viewAny', Intake::class);
+        $filters = $request->filters();
 
-        return Inertia::render('intakes/index');
+        $intakes = $this->listing
+            ->decorate($request->order($request->constrain(Intake::query())))
+            ->paginate($filters['per_page'])
+            ->withQueryString()
+            ->through(fn (Intake $intake): array => $this->listing->row($intake));
+
+        return Inertia::render('intakes/index', [
+            'intakes' => $intakes,
+            'tabCounts' => $this->listing->tabCounts($request->constrain(Intake::query(), false)),
+            'filters' => $filters,
+            'options' => $this->listing->options(),
+        ]);
+    }
+
+    public function exportCsv(ExportIntakesRequest $request): StreamedResponse
+    {
+        $filters = $request->filters();
+        $ids = $request->selectedIds();
+        $query = $request->order($request->constrain(Intake::query()));
+
+        if ($ids !== []) {
+            $query->whereIn('intakes.id', $ids);
+        }
+
+        return $this->listing->download($query, $this->actor($request), $filters, $ids);
+    }
+
+    public function bulkApprove(BulkIntakeIdsRequest $request): RedirectResponse
+    {
+        $count = $this->statuses->approveMany($this->actor($request), $request->ids());
+
+        return back()->with('success', $count === 1 ? 'Intake approved.' : $count.' intakes approved.');
+    }
+
+    public function bulkDestroy(BulkIntakeIdsRequest $request): RedirectResponse
+    {
+        $count = $this->statuses->deleteMany($this->actor($request), $request->ids());
+
+        return back()->with('success', $count === 1 ? 'Draft deleted.' : $count.' drafts deleted.');
     }
 
     public function create(Request $request): Response
@@ -89,6 +134,40 @@ class IntakeController extends Controller
         $intake = $this->statuses->submit($intake, $actor);
 
         return $this->afterSubmit($actor, $intake);
+    }
+
+    public function approve(Request $request, Intake $intake): RedirectResponse
+    {
+        $this->statuses->approve($intake, $this->actor($request));
+
+        return back()->with('success', 'Intake approved.');
+    }
+
+    public function returnIntake(ReturnIntakeRequest $request, Intake $intake): RedirectResponse
+    {
+        $this->statuses->return($intake, $this->actor($request), $request->string('remark')->toString());
+
+        return back()->with('success', 'Intake returned.');
+    }
+
+    public function release(Request $request, Intake $intake): RedirectResponse
+    {
+        $this->statuses->release($intake, $this->actor($request));
+
+        return back()->with('success', 'Intake released.');
+    }
+
+    public function destroy(Request $request, Intake $intake): RedirectResponse
+    {
+        $this->statuses->delete($intake, $this->actor($request));
+
+        if ($request->boolean('to_index')) {
+            return redirect()->route('intakes.index')->with('success', 'Draft deleted.');
+        }
+
+        return redirect()
+            ->back(fallback: route('intakes.index'))
+            ->with('success', 'Draft deleted.');
     }
 
     public function assessmentPreview(Request $request): JsonResponse

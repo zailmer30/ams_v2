@@ -118,6 +118,51 @@ class IntakeStatusService
         );
     }
 
+    /**
+     * Approve each id. One intake that is not For review rejects the batch,
+     * and each id still goes through approve() so the permission is checked again.
+     *
+     * @param  list<int>  $ids
+     */
+    public function approveMany(User $actor, array $ids): int
+    {
+        $this->denyUnlessCan($actor, 'intakes.approve');
+
+        return $this->runMany(
+            $ids,
+            'approved',
+            function (Intake $intake): void {
+                if ($intake->status !== IntakeStatus::ForReview) {
+                    throw new InvalidIntakeTransitionException($intake->status, 'approved');
+                }
+            },
+            function (Intake $intake) use ($actor): void {
+                $this->approve($intake, $actor);
+            },
+        );
+    }
+
+    /**
+     * Delete each draft. A non-draft rejects the whole batch with 403, even for Super Admin.
+     *
+     * @param  list<int>  $ids
+     */
+    public function deleteMany(User $actor, array $ids): int
+    {
+        return $this->runMany(
+            $ids,
+            'deleted',
+            function (Intake $intake) use ($actor): void {
+                if ($intake->status !== IntakeStatus::Draft || $actor->cannot('delete', $intake)) {
+                    throw new AuthorizationException;
+                }
+            },
+            function (Intake $intake) use ($actor): void {
+                $this->delete($intake, $actor);
+            },
+        );
+    }
+
     public function delete(Intake $intake, User $actor): void
     {
         if ($actor->cannot('delete', $intake)) {
@@ -246,6 +291,45 @@ class IntakeStatusService
         $history->save();
 
         return $history;
+    }
+
+    /**
+     * Check every row before the first write, then run the action. The callback
+     * calls the single-intake method, which checks the permission and status again.
+     *
+     * @param  list<int>  $ids
+     * @param  callable(Intake): void  $guard
+     * @param  callable(Intake): void  $action
+     */
+    private function runMany(array $ids, string $verb, callable $guard, callable $action): int
+    {
+        $ids = array_values(array_unique($ids));
+
+        if ($ids === []) {
+            throw ValidationException::withMessages([
+                'ids' => 'Select at least one intake.',
+            ]);
+        }
+
+        return DB::transaction(function () use ($ids, $verb, $guard, $action): int {
+            $intakes = Intake::query()->whereIn('id', $ids)->lockForUpdate()->get();
+
+            if ($intakes->count() !== count($ids)) {
+                throw ValidationException::withMessages([
+                    'ids' => "One or more intakes could not be {$verb}.",
+                ]);
+            }
+
+            foreach ($intakes as $intake) {
+                $guard($intake);
+            }
+
+            foreach ($intakes as $intake) {
+                $action($intake);
+            }
+
+            return $intakes->count();
+        });
     }
 
     /**

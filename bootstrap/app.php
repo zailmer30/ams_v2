@@ -40,9 +40,18 @@ return Application::configure(basePath: dirname(__DIR__))
         );
 
         $exceptions->render(function (InvalidIntakeTransitionException $e, Request $request) {
-            $payload = ['message' => $e->getMessage()];
+            if ($request->header('X-Inertia')) {
+                return back()->withErrors([
+                    'intake' => $e->getMessage(),
+                ]);
+            }
 
-            if ($request->expectsJson() || $request->header('X-Inertia') || $request->is('api/*')) {
+            $payload = [
+                'message' => $e->getMessage(),
+                'errors' => ['intake' => [$e->getMessage()]],
+            ];
+
+            if ($request->expectsJson() || $request->is('api/*')) {
                 return response()->json($payload, 422);
             }
 

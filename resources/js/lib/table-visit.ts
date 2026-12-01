@@ -6,11 +6,12 @@ export function visitTable(
     current: TableQuery,
     patch: TableQuery,
     resource: string,
+    only?: readonly string[],
 ): void {
     router.get(tablePath(url), mergeTableQuery(current, patch), {
         preserveState: true,
         preserveScroll: true,
         replace: true,
-        only: [resource, 'filters'],
+        only: only === undefined ? [resource, 'filters'] : [...only],
     });
 }

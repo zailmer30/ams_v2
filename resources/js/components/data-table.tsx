@@ -76,6 +76,8 @@ export type DataTableProps<T extends { id: string | number }> = {
         actions?: ReactNode;
     } | null;
     toolbar?: ReactNode;
+    leading?: ReactNode;
+    only?: readonly string[];
     caption?: string;
     variant?: 'table' | 'state';
     getRowLabel?: (row: T) => string;
@@ -143,6 +145,8 @@ export function DataTable<T extends { id: string | number }>({
     error = null,
     empty = null,
     toolbar,
+    leading,
+    only,
     caption = 'Records',
     variant = 'table',
     getRowLabel,
@@ -186,7 +190,7 @@ export function DataTable<T extends { id: string | number }>({
             return;
         }
 
-        visitTable(page.url, queryRef.current, patch, resource);
+        visitTable(page.url, queryRef.current, patch, resource, only);
     };
 
     const renderedControls =
@@ -213,11 +217,17 @@ export function DataTable<T extends { id: string | number }>({
                 return;
             }
 
-            visitTable(page.url, queryRef.current, { search: next }, resource);
+            visitTable(
+                page.url,
+                queryRef.current,
+                { search: next },
+                resource,
+                only,
+            );
         }, 300);
 
         return () => window.clearTimeout(handle);
-    }, [page.url, resource, search, showSearch]);
+    }, [only, page.url, resource, search, showSearch]);
 
     if (variant === 'state') {
         return (
@@ -312,6 +322,7 @@ export function DataTable<T extends { id: string | number }>({
 
     return (
         <div className="card overflow-hidden">
+            {leading}
             {(showSearch || renderedControls) && (
                 <div className="border-b border-zinc-200 p-3">
                     <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">

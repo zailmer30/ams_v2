@@ -196,6 +196,7 @@ return [
             'uri' => '/intakes/{intake}',
             'route' => 'intakes.destroy',
             'needs' => 'draft-intake',
+            'live' => true,
         ],
         [
             'permission' => 'intakes.submit',
@@ -211,6 +212,7 @@ return [
             'uri' => '/intakes/{intake}/approve',
             'route' => 'intakes.approve',
             'needs' => 'for-review-intake',
+            'live' => true,
         ],
         [
             'permission' => 'intakes.return',
@@ -219,6 +221,7 @@ return [
             'route' => 'intakes.return',
             'needs' => 'returnable-intake',
             'payload' => ['remark' => 'Incomplete supporting documents.'],
+            'live' => true,
         ],
         [
             'permission' => 'intakes.release',
@@ -226,12 +229,14 @@ return [
             'uri' => '/intakes/{intake}/release',
             'route' => 'intakes.release',
             'needs' => 'approved-intake',
+            'live' => true,
         ],
         [
             'permission' => 'intakes.export',
-            'method' => 'POST',
+            'method' => 'GET',
             'uri' => '/intakes/export',
             'route' => 'intakes.export',
+            'live' => true,
         ],
         [
             'permission' => 'fund_sources.view',

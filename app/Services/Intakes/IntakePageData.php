@@ -87,7 +87,48 @@ class IntakePageData
             'payee' => $intake->payee?->name,
             'assessment' => $this->savedAssessment($intake),
             'editable' => in_array($intake->status, [IntakeStatus::Draft, IntakeStatus::Returned], true),
+            'return_remark' => $intake->status === IntakeStatus::Returned ? $this->latestReturnRemark($intake) : null,
+            'history' => $this->history($intake),
         ];
+    }
+
+    /**
+     * @return list<array{
+     *     id: int,
+     *     from_status: string|null,
+     *     to_status: string,
+     *     actor: string,
+     *     remark: string|null,
+     *     created_at: string
+     * }>
+     */
+    private function history(Intake $intake): array
+    {
+        $timezone = (string) config('intakes.timezone', 'Asia/Manila');
+        $rows = [];
+
+        foreach ($intake->statusHistories()->with('changedBy')->orderBy('id')->get() as $entry) {
+            $rows[] = [
+                'id' => $entry->id,
+                'from_status' => $entry->from_status?->label(),
+                'to_status' => $entry->to_status->label(),
+                'actor' => $entry->changedBy->name,
+                'remark' => $entry->remark,
+                'created_at' => $entry->created_at?->timezone($timezone)->format('M j, Y g:i A') ?? '',
+            ];
+        }
+
+        return $rows;
+    }
+
+    private function latestReturnRemark(Intake $intake): ?string
+    {
+        $remark = $intake->statusHistories()
+            ->where('to_status', IntakeStatus::Returned->value)
+            ->latest('id')
+            ->value('remark');
+
+        return is_string($remark) && $remark !== '' ? $remark : null;
     }
 
     /**

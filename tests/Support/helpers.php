@@ -150,6 +150,21 @@ if (! function_exists('amsMaterializeRoute')) {
             $params['intake'] = $intake->id;
         }
 
+        if ($needs === 'for-review-intake') {
+            $intake = Intake::factory()->forReview()->create();
+            $params['intake'] = $intake->id;
+        }
+
+        if ($needs === 'returnable-intake') {
+            $intake = Intake::factory()->forReview()->create();
+            $params['intake'] = $intake->id;
+        }
+
+        if ($needs === 'approved-intake') {
+            $intake = Intake::factory()->approved()->create();
+            $params['intake'] = $intake->id;
+        }
+
         if ($needs === 'intake-payload' || ($needs === 'draft-intake' && ($route['method'] ?? null) === 'PUT')) {
             $municipality = Municipality::factory()->create();
             $barangay = Barangay::factory()->create([

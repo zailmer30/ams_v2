@@ -1,5 +1,6 @@
 <?php
 
+use App\Authorization\PermissionCatalog;
 use App\Models\Intake;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -64,7 +65,7 @@ it('allows a user who has only the required permission on a built route', functi
     $response = $this->actingAs($user)->{$method}($uri, $payload);
 
     expect($response->isForbidden())->toBeFalse();
-    expect(in_array($response->status(), [200, 201, 204, 302, 303], true))->toBeTrue();
+    expect(in_array($response->getStatusCode(), [200, 201, 204, 302, 303], true))->toBeTrue();
 })->with(amsPermissionRouteDataset(true));
 
 it('denies an authenticated user who lacks the required permission on a built route', function (array $route) {
@@ -113,7 +114,7 @@ it('allows a user who has only the required permission', function (array $route)
     $response = $this->actingAs($user)->{$method}($uri, $payload);
 
     expect($response->isForbidden())->toBeFalse();
-    expect(in_array($response->status(), [200, 201, 204, 302, 303], true))->toBeTrue();
+    expect(in_array($response->getStatusCode(), [200, 201, 204, 302, 303], true))->toBeTrue();
 })->with(amsPermissionRouteDataset(false))->todo('Enable each row when its v2 route is registered. Still check the permission name, never a role name. Replace {intake}/{ticket}/{user} placeholders with factories (needs key on the map).');
 
 it('denies an authenticated user who lacks the required permission', function (array $route) {
@@ -165,22 +166,26 @@ it('denies an authenticated user without reports.view or reports.print on each l
 })->with(amsLegacyReportPathDataset())->todo('Enable when report routes exist. A logged-in user without reports.view or reports.print must get 403 on these paths, whether they remain as aliases or are redirected.');
 
 it('allows a bulk intake export only when the user has intakes.export', function () {
+    PermissionCatalog::sync();
+
     $user = User::factory()->create();
     $user->givePermissionTo('intakes.export');
 
     $this->actingAs($user)
-        ->post('/intakes/export')
+        ->get('/intakes/export')
         ->assertSuccessful();
-})->todo('Enable when the export route exists. Confirm the method and URI against Backend, then remove todo.');
+});
 
 it('denies a bulk intake export when the user has only intakes.view', function () {
+    PermissionCatalog::sync();
+
     $user = User::factory()->create();
     $user->givePermissionTo('intakes.view');
 
     $this->actingAs($user)
-        ->post('/intakes/export')
+        ->get('/intakes/export')
         ->assertForbidden();
-})->todo('Data Privacy Act: exports hold personal data in bulk, so intakes.view alone must not be enough. Enable when the export route exists.');
+});
 
 it('allows Generate PDF when the user has reports.print', function () {
     $user = User::factory()->create();
