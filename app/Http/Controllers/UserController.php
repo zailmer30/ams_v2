@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\AssignUserRolesRequest;
+use App\Http\Requests\IndexUsersRequest;
 use App\Http\Requests\StoreUserRequest;
 use App\Http\Requests\UpdateUserRequest;
 use App\Models\Role;
@@ -17,30 +18,21 @@ class UserController extends Controller
 {
     public function __construct(private UserManager $users) {}
 
-    public function index(Request $request): Response
+    public function index(IndexUsersRequest $request): Response
     {
-        $this->authorize('viewAny', User::class);
+        $filters = $request->filters();
 
-        $search = trim((string) $request->query('search', ''));
-
-        $users = User::query()
-            ->with('roles:id,name,is_system')
-            ->when($search !== '', function ($query) use ($search): void {
-                $query->where(function ($query) use ($search): void {
-                    $query->where('name', 'like', "%{$search}%")
-                        ->orWhere('email', 'like', "%{$search}%");
-                });
-            })
+        $users = $request
+            ->constrain(User::query()->with('roles:id,name,is_system'))
             ->orderBy('name')
-            ->paginate(15)
+            ->paginate($filters['per_page'])
             ->withQueryString()
             ->through(fn (User $user): array => $this->userPayload($user));
 
         return Inertia::render('users/index', [
             'users' => $users,
-            'filters' => [
-                'search' => $search,
-            ],
+            'filters' => $filters,
+            'roles' => $this->roleOptions(),
         ]);
     }
 

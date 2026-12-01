@@ -40,7 +40,17 @@ type UsersPageProps = {
     users: LaravelPaginator<UserRow>;
     filters: {
         search: string;
+        role: string;
+        status: string;
+        per_page: number;
     };
+    roles: {
+        id: number | string;
+        name: string;
+        key: string;
+        system: boolean;
+        description: string | null;
+    }[];
 };
 
 export default function UsersIndex({ users, filters }: UsersPageProps) {
