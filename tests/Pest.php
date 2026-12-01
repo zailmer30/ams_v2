@@ -3,6 +3,8 @@
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
+require_once __DIR__.'/Support/helpers.php';
+
 /*
 |--------------------------------------------------------------------------
 | Test Case
@@ -44,7 +46,42 @@ expect()->extend('toBeOne', function () {
 |
 */
 
-function something()
+use App\Authorization\PermissionCatalog;
+use App\Models\Role;
+use App\Models\User;
+use Database\Seeders\RoleAndPermissionSeeder;
+use Illuminate\Support\Str;
+
+/**
+ * @param  list<string>  $permissions
+ */
+function userWithPermissions(array $permissions): User
 {
-    // ..
+    PermissionCatalog::sync();
+
+    $suffix = Str::lower(Str::random(10));
+    $role = new Role;
+    $role->name = 'Grant '.$suffix;
+    $role->guard_name = 'web';
+    $role->key = 'grant-'.$suffix;
+    $role->is_system = false;
+    $role->save();
+
+    if ($permissions !== []) {
+        $role->syncPermissions($permissions);
+    }
+
+    $user = User::factory()->create();
+    $user->assignRole($role);
+
+    return $user;
+}
+
+function superAdmin(): User
+{
+    test()->seed(RoleAndPermissionSeeder::class);
+
+    $email = config('permissions.super_admin.email');
+
+    return User::query()->where('email', $email)->firstOrFail();
 }
