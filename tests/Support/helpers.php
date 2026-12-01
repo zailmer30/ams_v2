@@ -113,6 +113,35 @@ if (! function_exists('amsMaterializeRoute')) {
             ];
         }
 
+        if ($needs === 'fund-source-payload') {
+            $payload = [
+                'title' => 'Matrix Fund '.$suffix,
+                'code' => 'MF'.$suffix,
+            ];
+        }
+
+        if ($needs === 'assistance-payload') {
+            $payload = [
+                'name' => 'Matrix Assistance '.$suffix,
+                'description' => 'hospital',
+                'problem_presented' => 'The client needs help amounting to $bill.',
+            ];
+        }
+
+        if ($needs === 'payee-payload') {
+            $payload = [
+                'name' => 'Matrix Payee '.$suffix,
+                'payee_type' => 'hospital',
+            ];
+        }
+
+        if ($needs === 'municipality-payload') {
+            $payload = [
+                'name' => 'Matrix Municipality '.$suffix,
+                'psgc_code' => str_pad((string) random_int(0, 9999999999), 10, '0', STR_PAD_LEFT),
+            ];
+        }
+
         return [amsReplaceRouteParams((string) $route['uri'], $params), $payload];
     }
 }

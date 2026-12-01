@@ -49,4 +49,9 @@ class Municipality extends Model
     {
         return $this->hasMany(Barangay::class);
     }
+
+    public function isInUse(): bool
+    {
+        return $this->barangays()->withTrashed()->exists();
+    }
 }

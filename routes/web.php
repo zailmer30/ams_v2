@@ -1,7 +1,12 @@
 <?php
 
+use App\Http\Controllers\Admin\SettingsController;
+use App\Http\Controllers\AssistanceController;
 use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\Design\FoundationController;
+use App\Http\Controllers\FundSourceController;
+use App\Http\Controllers\MunicipalityController;
+use App\Http\Controllers\PayeeController;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
@@ -54,6 +59,98 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('audit', [AuditLogController::class, 'index'])
         ->middleware('permission:audit.view')
         ->name('audit.index');
+
+    Route::get('fund-sources', [FundSourceController::class, 'index'])
+        ->middleware('permission:fund_sources.view')
+        ->name('fund-sources.index');
+    Route::post('fund-sources', [FundSourceController::class, 'store'])
+        ->middleware('permission:fund_sources.manage')
+        ->name('fund-sources.store');
+    Route::put('fund-sources/{fund_source}', [FundSourceController::class, 'update'])
+        ->middleware('permission:fund_sources.manage')
+        ->name('fund-sources.update');
+    Route::post('fund-sources/{fund_source}/deactivate', [FundSourceController::class, 'deactivate'])
+        ->middleware('permission:fund_sources.manage')
+        ->name('fund-sources.deactivate');
+    Route::post('fund-sources/{fund_source}/reactivate', [FundSourceController::class, 'reactivate'])
+        ->middleware('permission:fund_sources.manage')
+        ->name('fund-sources.reactivate');
+
+    Route::get('assistances', [AssistanceController::class, 'index'])
+        ->middleware('permission:assistances.view')
+        ->name('assistances.index');
+    Route::post('assistances', [AssistanceController::class, 'store'])
+        ->middleware('permission:assistances.manage')
+        ->name('assistances.store');
+    Route::put('assistances/{assistance}', [AssistanceController::class, 'update'])
+        ->middleware('permission:assistances.manage')
+        ->name('assistances.update');
+    Route::post('assistances/{assistance}/deactivate', [AssistanceController::class, 'deactivate'])
+        ->middleware('permission:assistances.manage')
+        ->name('assistances.deactivate');
+    Route::post('assistances/{assistance}/reactivate', [AssistanceController::class, 'reactivate'])
+        ->middleware('permission:assistances.manage')
+        ->name('assistances.reactivate');
+
+    Route::get('payees', [PayeeController::class, 'index'])
+        ->middleware('permission:payees.view')
+        ->name('payees.index');
+    Route::post('payees', [PayeeController::class, 'store'])
+        ->middleware('permission:payees.manage')
+        ->name('payees.store');
+    Route::put('payees/{payee}', [PayeeController::class, 'update'])
+        ->middleware('permission:payees.manage')
+        ->name('payees.update');
+    Route::post('payees/{payee}/deactivate', [PayeeController::class, 'deactivate'])
+        ->middleware('permission:payees.manage')
+        ->name('payees.deactivate');
+    Route::post('payees/{payee}/reactivate', [PayeeController::class, 'reactivate'])
+        ->middleware('permission:payees.manage')
+        ->name('payees.reactivate');
+
+    Route::get('municipalities', [MunicipalityController::class, 'index'])
+        ->middleware('permission:municipalities.view')
+        ->name('municipalities.index');
+    Route::post('municipalities', [MunicipalityController::class, 'store'])
+        ->middleware('permission:municipalities.manage')
+        ->name('municipalities.store');
+    Route::put('municipalities/{municipality}', [MunicipalityController::class, 'update'])
+        ->middleware('permission:municipalities.manage')
+        ->name('municipalities.update');
+    Route::post('municipalities/{municipality}/deactivate', [MunicipalityController::class, 'deactivate'])
+        ->middleware('permission:municipalities.manage')
+        ->name('municipalities.deactivate');
+    Route::post('municipalities/{municipality}/reactivate', [MunicipalityController::class, 'reactivate'])
+        ->middleware('permission:municipalities.manage')
+        ->name('municipalities.reactivate');
+
+    Route::scopeBindings()->group(function () {
+        Route::get('municipalities/{municipality}', [MunicipalityController::class, 'show'])
+            ->middleware('permission:municipalities.view')
+            ->name('municipalities.show');
+        Route::post('municipalities/{municipality}/barangays/fetch', [MunicipalityController::class, 'fetchBarangays'])
+            ->middleware('permission:municipalities.manage')
+            ->name('municipalities.barangays.fetch');
+        Route::post('municipalities/{municipality}/barangays', [MunicipalityController::class, 'storeBarangay'])
+            ->middleware('permission:municipalities.manage')
+            ->name('municipalities.barangays.store');
+        Route::put('municipalities/{municipality}/barangays/{barangay}', [MunicipalityController::class, 'updateBarangay'])
+            ->middleware('permission:municipalities.manage')
+            ->name('municipalities.barangays.update');
+        Route::post('municipalities/{municipality}/barangays/{barangay}/deactivate', [MunicipalityController::class, 'deactivateBarangay'])
+            ->middleware('permission:municipalities.manage')
+            ->name('municipalities.barangays.deactivate');
+        Route::post('municipalities/{municipality}/barangays/{barangay}/reactivate', [MunicipalityController::class, 'reactivateBarangay'])
+            ->middleware('permission:municipalities.manage')
+            ->name('municipalities.barangays.reactivate');
+    });
+
+    Route::get('admin/settings', [SettingsController::class, 'show'])
+        ->middleware('permission:settings.manage')
+        ->name('settings.show');
+    Route::put('admin/settings', [SettingsController::class, 'update'])
+        ->middleware('permission:settings.manage')
+        ->name('settings.update');
 
     Route::inertia('help', 'help')->name('help');
 

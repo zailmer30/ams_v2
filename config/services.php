@@ -35,4 +35,9 @@ return [
         ],
     ],
 
+    'psgc' => [
+        'base_url' => env('PSGC_BASE_URL', 'https://psgc.gitlab.io/api'),
+        'timeout' => 20,
+    ],
+
 ];

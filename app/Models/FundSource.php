@@ -49,4 +49,9 @@ class FundSource extends Model
     {
         return $this->hasMany(Intake::class);
     }
+
+    public function isInUse(): bool
+    {
+        return $this->intakes()->withTrashed()->exists();
+    }
 }

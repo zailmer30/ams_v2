@@ -78,6 +78,11 @@ class FundSourceTotals
         ];
     }
 
+    public function currentYear(): int
+    {
+        return (int) now()->timezone($this->timezone())->year;
+    }
+
     /**
      * Manila calendar years that have counted intakes, plus the current year.
      *
@@ -93,7 +98,7 @@ class FundSourceTotals
             ->map(fn (mixed $approvedAt): int => (int) Carbon::parse($approvedAt)->timezone($timezone)->year)
             ->all();
 
-        $years[] = (int) now()->timezone($timezone)->year;
+        $years[] = $this->currentYear();
 
         $unique = array_values(array_unique($years));
         sort($unique);

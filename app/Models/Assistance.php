@@ -22,6 +22,21 @@ use Illuminate\Support\Carbon;
  */
 class Assistance extends Model
 {
+    /**
+     * Description tokens that show extra intake fields. Do not invent values.
+     *
+     * @var list<string>
+     */
+    public const DESCRIPTIONS = [
+        'hospital',
+        'medicine',
+        'laboratories',
+        'dialysis',
+        'burial',
+        'fire',
+        'disaster',
+    ];
+
     /** @use HasFactory<AssistanceFactory> */
     use HasFactory, SoftDeletes;
 
@@ -52,5 +67,10 @@ class Assistance extends Model
     public function intakes(): HasMany
     {
         return $this->hasMany(Intake::class);
+    }
+
+    public function isInUse(): bool
+    {
+        return $this->intakes()->withTrashed()->exists();
     }
 }

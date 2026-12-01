@@ -24,6 +24,16 @@ use Illuminate\Support\Carbon;
  */
 class Payee extends Model
 {
+    /**
+     * Payee types offered by the old AMS form.
+     *
+     * @var list<string>
+     */
+    public const TYPES = [
+        'hospital',
+        'burial',
+    ];
+
     /** @use HasFactory<PayeeFactory> */
     use HasFactory, SoftDeletes;
 
@@ -56,5 +66,10 @@ class Payee extends Model
     public function intakes(): HasMany
     {
         return $this->hasMany(Intake::class);
+    }
+
+    public function isInUse(): bool
+    {
+        return $this->intakes()->withTrashed()->exists();
     }
 }

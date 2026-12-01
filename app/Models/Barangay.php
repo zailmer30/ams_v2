@@ -76,4 +76,11 @@ class Barangay extends Model
     {
         return $this->hasMany(Intake::class);
     }
+
+    public function isInUse(): bool
+    {
+        return $this->clients()->withTrashed()->exists()
+            || $this->beneficiaries()->withTrashed()->exists()
+            || $this->intakes()->withTrashed()->exists();
+    }
 }

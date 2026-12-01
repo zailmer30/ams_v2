@@ -231,6 +231,7 @@ return [
             'method' => 'GET',
             'uri' => '/fund-sources',
             'route' => 'fund-sources.index',
+            'live' => true,
         ],
         [
             'permission' => 'fund_sources.manage',
@@ -238,12 +239,14 @@ return [
             'uri' => '/fund-sources',
             'route' => 'fund-sources.store',
             'needs' => 'fund-source-payload',
+            'live' => true,
         ],
         [
             'permission' => 'assistances.view',
             'method' => 'GET',
             'uri' => '/assistances',
             'route' => 'assistances.index',
+            'live' => true,
         ],
         [
             'permission' => 'assistances.manage',
@@ -251,12 +254,14 @@ return [
             'uri' => '/assistances',
             'route' => 'assistances.store',
             'needs' => 'assistance-payload',
+            'live' => true,
         ],
         [
             'permission' => 'payees.view',
             'method' => 'GET',
             'uri' => '/payees',
             'route' => 'payees.index',
+            'live' => true,
         ],
         [
             'permission' => 'payees.manage',
@@ -264,12 +269,14 @@ return [
             'uri' => '/payees',
             'route' => 'payees.store',
             'needs' => 'payee-payload',
+            'live' => true,
         ],
         [
             'permission' => 'municipalities.view',
             'method' => 'GET',
             'uri' => '/municipalities',
             'route' => 'municipalities.index',
+            'live' => true,
         ],
         [
             'permission' => 'municipalities.manage',
@@ -277,6 +284,7 @@ return [
             'uri' => '/municipalities',
             'route' => 'municipalities.store',
             'needs' => 'municipality-payload',
+            'live' => true,
         ],
         [
             'permission' => 'reports.view',
@@ -390,8 +398,15 @@ return [
             'uri' => '/settings',
             'route' => 'settings.edit',
             // Starter kit redirects GET /settings to /settings/profile for any
-            // authenticated user. It is not gated by settings.manage yet.
+            // authenticated user. It is not gated by settings.manage.
             'live' => false,
+        ],
+        [
+            'permission' => 'settings.manage',
+            'method' => 'GET',
+            'uri' => '/admin/settings',
+            'route' => 'settings.show',
+            'live' => true,
         ],
         [
             'permission' => 'audit.view',

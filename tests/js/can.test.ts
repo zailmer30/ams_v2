@@ -66,20 +66,20 @@ const available = visible.flatMap((group) =>
 assert.deepEqual(unavailable, [
     'General Intakes',
     'Reports',
+    'Counter',
+    'Queue display',
+    'Services',
+]);
+assert.deepEqual(available, [
+    'Dashboard',
     'Assistances',
     'Payees',
     'Fund Sources',
     'Municipalities',
-    'Counter',
-    'Queue display',
-    'Services',
-    'Settings',
-]);
-assert.deepEqual(available, [
-    'Dashboard',
     'Users',
     'Roles & Permissions',
     'Audit log',
+    'Settings',
 ]);
 
 assert.equal(formatSyncedTime(new Date('2026-12-01T02:51:00Z')), '10:51 AM');

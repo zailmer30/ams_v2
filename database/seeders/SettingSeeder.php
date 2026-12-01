@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\Setting;
+use App\Support\ApplicationSettings;
 use Illuminate\Database\Seeder;
 
 class SettingSeeder extends Seeder
@@ -21,23 +22,11 @@ class SettingSeeder extends Seeder
      */
     public function run(): void
     {
-        foreach ($this->keys() as $key) {
+        foreach (array_keys(ApplicationSettings::LABELS) as $key) {
             Setting::query()->firstOrCreate(
                 ['key' => $key],
                 ['value' => ''],
             );
         }
-    }
-
-    /**
-     * @return list<string>
-     */
-    private function keys(): array
-    {
-        return [
-            'governor',
-            'pswd_officer',
-            'disbursing_officer',
-        ];
     }
 }
