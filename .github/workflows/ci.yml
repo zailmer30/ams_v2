@@ -36,6 +36,9 @@ jobs:
         uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with:
           php-version: ${{ env.PHP_VERSION }}
+          # pdo_sqlite is what the Pest suite uses. Declared here because the
+          # previous tests.yml had to add it for the SQLite migrate.
+          extensions: pdo_sqlite
           coverage: none
           tools: composer:v2
 
@@ -50,6 +53,9 @@ jobs:
           key: ${{ runner.os }}-php-${{ env.PHP_VERSION }}-composer-${{ hashFiles('composer.lock') }}
           restore-keys: ${{ runner.os }}-php-${{ env.PHP_VERSION }}-composer-
 
+      # Do not run `composer setup` here. That script migrates using .env, and
+      # .env.example points at MySQL. Pest migrates itself (RefreshDatabase)
+      # onto the SQLite memory database and Super Admin credentials in phpunit.xml.
       - name: Install PHP dependencies
         run: |
           cp .env.example .env
@@ -120,6 +126,7 @@ jobs:
         uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with:
           php-version: ${{ env.PHP_VERSION }}
+          extensions: pdo_sqlite, pdo_mysql
           coverage: none
           tools: composer:v2
 
@@ -222,6 +229,9 @@ jobs:
 
       - name: Lint and format check
         run: npm run check
+
+      - name: JavaScript unit tests
+        run: npm run test:unit
 
       - name: Production build
         run: npm run build
