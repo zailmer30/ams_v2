@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react';
-import { BookOpen, FolderGit2, LayoutGrid } from 'lucide-react';
+import { LayoutGrid, ScrollText, Shield, Users } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { NavFooter } from '@/components/nav-footer';
 import { NavMain } from '@/components/nav-main';
@@ -13,31 +13,51 @@ import {
     SidebarMenuButton,
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
+import { useCan } from '@/lib/can';
 import { dashboard } from '@/routes';
+import { index as auditIndex } from '@/routes/audit';
+import { index as rolesIndex } from '@/routes/roles';
+import { index as usersIndex } from '@/routes/users';
 import type { NavItem } from '@/types';
 
-const mainNavItems: NavItem[] = [
-    {
-        title: 'Dashboard',
-        href: dashboard(),
-        icon: LayoutGrid,
-    },
-];
-
-const footerNavItems: NavItem[] = [
-    {
-        title: 'Repository',
-        href: 'https://github.com/laravel/react-starter-kit',
-        icon: FolderGit2,
-    },
-    {
-        title: 'Documentation',
-        href: 'https://laravel.com/docs/starter-kits#react',
-        icon: BookOpen,
-    },
-];
+const footerNavItems: NavItem[] = [];
 
 export function AppSidebar() {
+    const can = useCan();
+    const mainNavItems: NavItem[] = [];
+
+    if (can('dashboard.view')) {
+        mainNavItems.push({
+            title: 'Dashboard',
+            href: dashboard().url,
+            icon: LayoutGrid,
+        });
+    }
+
+    if (can('users.view')) {
+        mainNavItems.push({
+            title: 'Users',
+            href: usersIndex().url,
+            icon: Users,
+        });
+    }
+
+    if (can('roles.view')) {
+        mainNavItems.push({
+            title: 'Roles',
+            href: rolesIndex().url,
+            icon: Shield,
+        });
+    }
+
+    if (can('audit.view')) {
+        mainNavItems.push({
+            title: 'Audit log',
+            href: auditIndex().url,
+            icon: ScrollText,
+        });
+    }
+
     return (
         <Sidebar collapsible="icon" variant="inset">
             <SidebarHeader>
