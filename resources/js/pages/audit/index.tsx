@@ -69,11 +69,22 @@ function JsonBlock({
     );
 }
 
-export default function AuditIndex({
-    logs,
-}: {
+type AuditPageProps = {
     logs: LaravelPaginator<AuditEntry>;
-}) {
+    filters: {
+        search: string;
+        action: string;
+        actor: string;
+        subject_type: string;
+        from: string;
+        to: string;
+        per_page: number;
+    };
+    actions: string[];
+    actors: { id: number; name: string }[];
+};
+
+export default function AuditIndex({ logs }: AuditPageProps) {
     const can = useCan();
     const canView = can('audit.view');
     const canOpenRoles = can('roles.view');
