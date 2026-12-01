@@ -22,6 +22,7 @@ function p2Tables(): array
         'intakes',
         'family_members',
         'intake_status_histories',
+        'control_number_sequences',
     ];
 }
 

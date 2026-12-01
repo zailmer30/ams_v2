@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\IntakeStatus;
+use App\Enums\IntakeType;
 use App\Exceptions\InvalidIntakeTransitionException;
 use App\Models\Beneficiary;
 use App\Models\Intake;
@@ -147,13 +148,22 @@ it('assigns a unique per-type prefixed control number', function () {
     // Planner’s proposed default, pending Elmer’s ok: per-type prefix series,
     // unique, e.g. MED-2026-00001. The old generator increments per
     // intake_type without a type prefix (app/Models/GeneralIntake.php) and can
-    // collide across GL, CA, and Cheque. v2 must not.
-    $first = Intake::factory()->create();
-    $second = Intake::factory()->create();
+    // collide across GL, CA, and Cheque. v2 must not. Assigned on submit,
+    // not on draft save. HTTP submit route is p3-intake-list.
+    $this->travelTo(now()->setDate(2026, 6, 15));
 
-    expect($first->control_number)->toMatch('/^[A-Z]+-\d{4}-\d{5}$/');
-    expect($second->control_number)->not->toBe($first->control_number);
-})->todo('Phase 2: Planner default (pending Elmer’s ok) is PREFIX-YEAR-#####, e.g. MED-2026-00001, unique across types. Confirm the official prefix list when Elmer signs off. HTTP submit route is p3-intake-list; generator lands in p2-control-number.');
+    $user = amsStatusActor(['intakes.submit']);
+    $first = Intake::factory()->draft()->create(['intake_type' => IntakeType::GuaranteeLetter]);
+    $second = Intake::factory()->draft()->create(['intake_type' => IntakeType::GuaranteeLetter]);
+
+    amsIntakeStatuses()->submit($first, $user);
+    amsIntakeStatuses()->submit($second, $user);
+
+    expect($first->fresh()->control_number)->toMatch('/^[A-Z]+-\d{4}-\d{5}$/')
+        ->and($first->fresh()->control_number)->toBe('MED-2026-00001')
+        ->and($second->fresh()->control_number)->toBe('MED-2026-00002')
+        ->and($second->fresh()->control_number)->not->toBe($first->fresh()->control_number);
+});
 
 it('stores amounts as decimal 12,2 and persists beneficiary_earnings', function () {
     // v2 column is beneficiary_earnings on beneficiaries (the old schema used

@@ -37,6 +37,7 @@ class IntakeStatusService
 {
     public function __construct(
         private AuditLogger $audit,
+        private ControlNumberGenerator $controlNumbers,
     ) {}
 
     public function submit(Intake $intake, User $actor): Intake
@@ -50,6 +51,11 @@ class IntakeStatusService
             to: IntakeStatus::ForReview,
             action: 'submitted',
             auditAction: 'intake.submitted',
+            afterLock: function (Intake $locked): void {
+                if ($locked->control_number === null) {
+                    $locked->control_number = $this->controlNumbers->assign($locked);
+                }
+            },
         );
     }
 
@@ -213,7 +219,7 @@ class IntakeStatusService
             ], $after, $actor);
 
             return $locked->refresh();
-        });
+        }, 8);
     }
 
     private function lock(Intake $intake): Intake
