@@ -9,6 +9,7 @@ use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Fortify\Contracts\PasskeyUser;
@@ -93,6 +94,30 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     public function roleNames(): array
     {
         return $this->stringList($this->getRoleNames());
+    }
+
+    /**
+     * @return HasMany<Intake, $this>
+     */
+    public function processedIntakes(): HasMany
+    {
+        return $this->hasMany(Intake::class, 'processed_by');
+    }
+
+    /**
+     * @return HasMany<Intake, $this>
+     */
+    public function reviewedIntakes(): HasMany
+    {
+        return $this->hasMany(Intake::class, 'reviewed_by');
+    }
+
+    /**
+     * @return HasMany<IntakeStatusHistory, $this>
+     */
+    public function intakeStatusChanges(): HasMany
+    {
+        return $this->hasMany(IntakeStatusHistory::class, 'changed_by');
     }
 
     /**

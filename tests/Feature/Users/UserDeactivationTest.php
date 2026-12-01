@@ -67,4 +67,4 @@ it('rejects deleting a user who is referenced as processed_by or reviewed_by', f
     expect($deleted)->toBeFalse();
     $this->assertDatabaseHas('users', ['id' => $processor->id]);
     $this->assertDatabaseHas('intakes', ['id' => $intake->id]);
-})->todo('Phase 2: processed_by and reviewed_by are RESTRICT (not cascade). The old app used onDelete cascade, which would delete intakes. Confirm the table and column names when the schema lands.');
+});
