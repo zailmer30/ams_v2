@@ -1,6 +1,6 @@
-import { Head, router } from '@inertiajs/react';
-import { ScrollText, Search } from 'lucide-react';
-import { useMemo, useRef, useState } from 'react';
+import { Head, usePage } from '@inertiajs/react';
+import { ScrollText } from 'lucide-react';
+import { useMemo } from 'react';
 import { DataTable, useServerLoading } from '@/components/data-table';
 import { EmptyState } from '@/components/empty-state';
 import { PageHeader } from '@/components/page-header';
@@ -13,9 +13,14 @@ import {
     DialogTitle,
     DialogTrigger,
 } from '@/components/ui/dialog';
-import { useSlashFocus } from '@/hooks/use-slash-focus';
 import { useCan } from '@/lib/can';
 import { paginatorMeta, type LaravelPaginator } from '@/lib/paginator';
+import {
+    clearedTableQuery,
+    hasActiveTableFilters,
+    tableSortFromFilters,
+} from '@/lib/table-query';
+import { visitTable } from '@/lib/table-visit';
 import { formatManilaDateTime } from '@/lib/time';
 import { index as auditIndex } from '@/routes/audit';
 import { index as rolesIndex } from '@/routes/roles';
@@ -79,57 +84,69 @@ type AuditPageProps = {
         from: string;
         to: string;
         per_page: number;
+        sort: string;
+        direction: string;
     };
     actions: string[];
     actors: { id: number; name: string }[];
 };
 
-export default function AuditIndex({ logs }: AuditPageProps) {
+export default function AuditIndex({
+    logs,
+    filters,
+    actions,
+    actors,
+}: AuditPageProps) {
     const can = useCan();
     const canView = can('audit.view');
     const canOpenRoles = can('roles.view');
+    const page = usePage();
     const loading = useServerLoading();
-    const searchRef = useRef<HTMLInputElement>(null);
-    const [query, setQuery] = useState('');
-    const [action, setAction] = useState('');
-
-    useSlashFocus(searchRef);
+    const filtering = hasActiveTableFilters(filters);
 
     const actionOptions = useMemo(() => {
-        const names = new Set<string>([
-            ...Object.keys(actionLabels),
-            ...logs.data.map((entry) => entry.action),
-        ]);
+        const names = new Set<string>(actions);
+
+        if (filters.action !== '') {
+            names.add(filters.action);
+        }
 
         return [...names].sort((left, right) =>
             actionLabel(left).localeCompare(actionLabel(right)),
         );
-    }, [logs.data]);
+    }, [actions, filters.action]);
 
-    const needle = query.trim().toLowerCase();
-    const filtered = logs.data.filter((entry) => {
-        if (action !== '' && entry.action !== action) {
-            return false;
+    const actorOptions = useMemo(() => {
+        const options = [...actors];
+
+        if (
+            filters.actor !== '' &&
+            !options.some((actor) => String(actor.id) === filters.actor)
+        ) {
+            options.unshift({
+                id: Number(filters.actor) || 0,
+                name: `User #${filters.actor}`,
+            });
         }
 
-        if (needle === '') {
-            return true;
+        return options;
+    }, [actors, filters.actor]);
+
+    const subjectTypes = useMemo(() => {
+        const names = new Set<string>(['Role', 'User']);
+
+        if (filters.subject_type !== '') {
+            names.add(filters.subject_type);
         }
 
-        const haystack = [
-            entry.actor?.name ?? 'System',
-            entry.actor?.email ?? '',
-            entry.action,
-            actionLabel(entry.action),
-            entry.subject_type,
-            String(entry.subject_id),
-        ]
-            .join(' ')
-            .toLowerCase();
+        for (const entry of logs.data) {
+            if (entry.subject_type !== '') {
+                names.add(entry.subject_type);
+            }
+        }
 
-        return haystack.includes(needle);
-    });
-    const filtering = needle !== '' || action !== '';
+        return [...names].sort((left, right) => left.localeCompare(right));
+    }, [filters.subject_type, logs.data]);
 
     if (!canView) {
         return (
@@ -166,101 +183,141 @@ export default function AuditIndex({ logs }: AuditPageProps) {
             <div className="px-4 py-6 lg:px-8">
                 <DataTable
                     caption="Audit log"
-                    rows={filtered}
+                    resource="logs"
+                    query={filters}
+                    rows={logs.data}
                     meta={paginatorMeta(logs)}
+                    sort={tableSortFromFilters(filters)}
                     loading={loading}
                     getRowLabel={(entry) => actionLabel(entry.action)}
-                    onPageChange={(page) => {
-                        router.get(
-                            auditIndex.url({
-                                query: page <= 1 ? {} : { page },
-                            }),
-                            {},
-                            { preserveState: true, preserveScroll: true },
-                        );
+                    search={{
+                        value: filters.search,
+                        placeholder: 'Search by actor, action, or subject',
+                        label: 'Search audit entries',
                     }}
+                    filterControls={(visit) => (
+                        <>
+                            <label className="flex min-w-0 items-center gap-2 text-[13px] text-zinc-600">
+                                <span className="shrink-0">Action</span>
+                                <select
+                                    className="field h-9 w-full px-2 text-[13px] sm:w-56"
+                                    value={filters.action}
+                                    aria-label="Filter by action"
+                                    onChange={(event) =>
+                                        visit({ action: event.target.value })
+                                    }
+                                >
+                                    <option value="">All actions</option>
+                                    {actionOptions.map((name) => (
+                                        <option key={name} value={name}>
+                                            {actionLabel(name)}
+                                        </option>
+                                    ))}
+                                </select>
+                            </label>
+                            <label className="flex min-w-0 items-center gap-2 text-[13px] text-zinc-600">
+                                <span className="shrink-0">Actor</span>
+                                <select
+                                    className="field h-9 w-full px-2 text-[13px] sm:w-44"
+                                    value={filters.actor}
+                                    aria-label="Filter by actor"
+                                    onChange={(event) =>
+                                        visit({ actor: event.target.value })
+                                    }
+                                >
+                                    <option value="">All actors</option>
+                                    {actorOptions.map((actor) => (
+                                        <option
+                                            key={actor.id}
+                                            value={String(actor.id)}
+                                        >
+                                            {actor.name}
+                                        </option>
+                                    ))}
+                                </select>
+                            </label>
+                            <label className="flex min-w-0 items-center gap-2 text-[13px] text-zinc-600">
+                                <span className="shrink-0">Subject</span>
+                                <select
+                                    className="field h-9 w-full px-2 text-[13px] sm:w-36"
+                                    value={filters.subject_type}
+                                    aria-label="Filter by subject type"
+                                    onChange={(event) =>
+                                        visit({
+                                            subject_type: event.target.value,
+                                        })
+                                    }
+                                >
+                                    <option value="">All types</option>
+                                    {subjectTypes.map((type) => (
+                                        <option key={type} value={type}>
+                                            {type}
+                                        </option>
+                                    ))}
+                                </select>
+                            </label>
+                            <label className="flex min-w-0 items-center gap-2 text-[13px] text-zinc-600">
+                                <span className="shrink-0">From</span>
+                                <input
+                                    type="date"
+                                    className="field h-9 w-full px-2 text-[13px] sm:w-40"
+                                    value={filters.from}
+                                    aria-label="From date"
+                                    onChange={(event) =>
+                                        visit({ from: event.target.value })
+                                    }
+                                />
+                            </label>
+                            <label className="flex min-w-0 items-center gap-2 text-[13px] text-zinc-600">
+                                <span className="shrink-0">To</span>
+                                <input
+                                    type="date"
+                                    className="field h-9 w-full px-2 text-[13px] sm:w-40"
+                                    value={filters.to}
+                                    aria-label="To date"
+                                    onChange={(event) =>
+                                        visit({ to: event.target.value })
+                                    }
+                                />
+                            </label>
+                            {filtering && (
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={() =>
+                                        visit(clearedTableQuery(filters))
+                                    }
+                                >
+                                    Clear filters
+                                </Button>
+                            )}
+                        </>
+                    )}
                     empty={{
                         title: filtering
-                            ? 'No entries on this page'
+                            ? 'No entries match these filters'
                             : 'No audit entries yet',
                         description: filtering
-                            ? 'Nothing on this page matches these filters. Try another page or clear them.'
+                            ? 'Try a different search, action, actor, or date range.'
                             : 'Changes to roles, permissions, and account access will show up here.',
                         actions: filtering ? (
                             <Button
                                 type="button"
                                 variant="outline"
-                                onClick={() => {
-                                    setQuery('');
-                                    setAction('');
-                                }}
+                                onClick={() =>
+                                    visitTable(
+                                        page.url,
+                                        filters,
+                                        clearedTableQuery(filters),
+                                        'logs',
+                                    )
+                                }
                             >
                                 Clear filters
                             </Button>
                         ) : undefined,
                     }}
-                    toolbar={
-                        <div className="space-y-2 border-b border-zinc-200 p-3">
-                            <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-                                <label className="relative block min-w-0 flex-1">
-                                    <span className="sr-only">
-                                        Filter audit entries
-                                    </span>
-                                    <Search
-                                        className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-zinc-400"
-                                        aria-hidden
-                                    />
-                                    <input
-                                        ref={searchRef}
-                                        className="field h-9 pr-3 pl-9 text-[13px]"
-                                        value={query}
-                                        placeholder="Filter by actor, action, or subject"
-                                        onChange={(event) =>
-                                            setQuery(event.target.value)
-                                        }
-                                    />
-                                </label>
-                                <label className="flex items-center gap-2 text-[13px] text-zinc-600">
-                                    <span className="shrink-0">Action</span>
-                                    <select
-                                        className="field h-9 w-full px-2 text-[13px] sm:w-56"
-                                        value={action}
-                                        aria-label="Filter by action"
-                                        onChange={(event) =>
-                                            setAction(event.target.value)
-                                        }
-                                    >
-                                        <option value="">All actions</option>
-                                        {actionOptions.map((name) => (
-                                            <option key={name} value={name}>
-                                                {actionLabel(name)}
-                                            </option>
-                                        ))}
-                                    </select>
-                                </label>
-                                {filtering && (
-                                    <Button
-                                        type="button"
-                                        variant="ghost"
-                                        size="sm"
-                                        onClick={() => {
-                                            setQuery('');
-                                            setAction('');
-                                        }}
-                                    >
-                                        Clear
-                                    </Button>
-                                )}
-                            </div>
-                            {filtering && (
-                                <p className="text-[12px] text-zinc-500">
-                                    {filtered.length} of {logs.data.length} on
-                                    this page match. Filters apply to the loaded
-                                    page.
-                                </p>
-                            )}
-                        </div>
-                    }
                     columns={[
                         {
                             id: 'actor',
@@ -305,8 +362,9 @@ export default function AuditIndex({ logs }: AuditPageProps) {
                             ),
                         },
                         {
-                            id: 'time',
+                            id: 'created_at',
                             header: 'Time',
+                            sortable: true,
                             cell: (entry) => (
                                 <time
                                     dateTime={entry.created_at ?? undefined}

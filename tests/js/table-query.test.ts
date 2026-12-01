@@ -5,6 +5,7 @@ import {
     hasActiveTableFilters,
     mergeTableQuery,
     tablePath,
+    tableSortFromFilters,
 } from '../../resources/js/lib/table-query.ts';
 
 assert.deepEqual(
@@ -75,3 +76,13 @@ assert.deepEqual(
     ),
     { per_page: '25' },
 );
+
+assert.equal(tableSortFromFilters({ sort: '', direction: 'desc' }), null);
+assert.deepEqual(tableSortFromFilters({ sort: 'name', direction: 'desc' }), {
+    column: 'name',
+    direction: 'desc',
+});
+assert.deepEqual(tableSortFromFilters({ sort: 'email', direction: '' }), {
+    column: 'email',
+    direction: 'asc',
+});
