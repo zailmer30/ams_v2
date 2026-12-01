@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\IntakeSource;
 use App\Enums\IntakeStatus;
 use App\Enums\IntakeType;
+use Carbon\CarbonInterface;
 use Database\Factories\IntakeFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -32,7 +33,7 @@ use Illuminate\Support\Carbon;
  * @property int|null $barangay_id
  * @property string|null $assistance_amount
  * @property IntakeStatus $status
- * @property Carbon|null $approved_at
+ * @property CarbonInterface|null $approved_at
  * @property string|null $material_assistance
  * @property string|null $psychosocial_support
  * @property string|null $referral

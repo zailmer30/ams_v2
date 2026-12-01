@@ -187,19 +187,23 @@ Device endpoints used by the TV and kiosk themselves are not user-permission rou
 
 Having the permission is not enough if the status is wrong.
 
-| Action                                   | From status                                                   | Permission             | Other input    | Expected                                               |
-| ---------------------------------------- | ------------------------------------------------------------- | ---------------------- | -------------- | ------------------------------------------------------ |
-| Delete                                   | Draft                                                         | `intakes.delete`       | —              | Deleted                                                |
-| Delete                                   | For review, Approved, Released, Returned                      | `intakes.delete`       | —              | Rejected                                               |
-| Submit                                   | Draft                                                         | `intakes.submit`       | —              | For review                                             |
-| Submit                                   | Any other                                                     | `intakes.submit`       | —              | Rejected                                               |
-| Approve                                  | For review                                                    | `intakes.approve`      | —              | Approved                                               |
-| Approve                                  | Any other                                                     | `intakes.approve`      | —              | Rejected                                               |
-| Release                                  | Approved                                                      | `intakes.release`      | —              | Released                                               |
-| Release                                  | Any other                                                     | `intakes.release`      | —              | Rejected                                               |
-| Return                                   | A returnable status (document the exact set when implemented) | `intakes.return`       | Remark present | Returned (or Draft, if that is the implemented target) |
-| Return                                   | Any                                                           | `intakes.return`       | Empty remark   | Validation error, status unchanged                     |
-| Any illegal jump (e.g. Draft → Released) | —                                                             | All intake permissions | —              | Rejected                                               |
+| Action                                   | From status                              | Permission             | Other input    | Expected                                                                                          |
+| ---------------------------------------- | ---------------------------------------- | ---------------------- | -------------- | ------------------------------------------------------------------------------------------------- |
+| Delete                                   | Draft                                    | `intakes.delete`       | —              | Soft-deleted. **403** for non-Draft even with this permission, including Super Admin.             |
+| Delete                                   | For review, Approved, Released, Returned | `intakes.delete`       | —              | **403** (IntakePolicy; Super Admin `Gate::before` does not bypass)                                |
+| Submit                                   | Draft                                    | `intakes.submit`       | —              | For review                                                                                        |
+| Submit                                   | Returned                                 | `intakes.submit`       | —              | For review (encoder edits then resubmits; Returned is not a dead end)                             |
+| Submit                                   | Any other                                | `intakes.submit`       | —              | **422** `InvalidIntakeTransitionException`                                                        |
+| Approve                                  | For review                               | `intakes.approve`      | —              | Approved; sets `approved_at` and `reviewed_by`                                                    |
+| Approve                                  | Any other                                | `intakes.approve`      | —              | **422**                                                                                           |
+| Release                                  | Approved                                 | `intakes.release`      | —              | Released (final)                                                                                  |
+| Release                                  | Any other                                | `intakes.release`      | —              | **422**                                                                                           |
+| Return                                   | For review, Approved                     | `intakes.return`       | Remark present | Returned. Remark is stored on `intake_status_histories`, not a column on `intakes`.               |
+| Return                                   | Released, Draft, Returned                | `intakes.return`       | Remark present | **422**. Released cannot be returned; use the audited post-release correction (not a status change). |
+| Return                                   | Any                                      | `intakes.return`       | Empty remark   | Validation error on `remark`; status unchanged                                                    |
+| Any illegal jump (e.g. Draft → Released) | —                                        | All intake permissions | —              | **422** even when the caller has every intake permission. Missing permission is **403**.          |
+| Edit                                     | Draft, Returned                          | `intakes.edit`         | —              | Allowed (IntakePolicy `update`)                                                                   |
+| Edit                                     | For review, Approved, Released           | `intakes.edit`         | —              | Denied                                                                                            |
 
 ---
 
