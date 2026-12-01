@@ -13,6 +13,15 @@ uses(RefreshDatabase::class);
  * of a referenced user must fail even if a raw query is attempted.
  */
 
+it('creates a deactivated user from the factory state', function () {
+    $user = User::factory()->deactivated()->create();
+
+    expect($user->deactivated_at)->not->toBeNull();
+    $this->assertDatabaseHas('users', [
+        'id' => $user->id,
+    ]);
+});
+
 it('deactivates a user instead of deleting the row', function () {
     $actor = userWithPermissions(['users.delete']);
     $target = User::factory()->create();

@@ -159,7 +159,7 @@ test('users without users delete cannot deactivate an account', function () {
 
 test('users with users edit can reactivate an account', function () {
     $actor = userWithPermissions(['users.edit']);
-    $subject = User::factory()->create(['deactivated_at' => now()]);
+    $subject = User::factory()->deactivated()->create();
 
     $this->actingAs($actor)
         ->post(route('users.reactivate', $subject))
@@ -174,7 +174,7 @@ test('users with users edit can reactivate an account', function () {
 
 test('users without users edit cannot reactivate an account', function () {
     $actor = userWithPermissions(['users.view']);
-    $subject = User::factory()->create(['deactivated_at' => now()]);
+    $subject = User::factory()->deactivated()->create();
 
     $this->actingAs($actor)
         ->post(route('users.reactivate', $subject))
