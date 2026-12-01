@@ -168,8 +168,7 @@ it('denies an authenticated user without dashboard.view', function () {
 });
 
 it('rejects login for a deactivated user', function () {
-    $user = User::factory()->create();
-    $user->forceFill(['deactivated_at' => now()])->save();
+    $user = User::factory()->deactivated()->create();
 
     $this->from('/login')->post('/login', [
         'email' => $user->email,
