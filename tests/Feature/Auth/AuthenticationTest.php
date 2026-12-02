@@ -79,8 +79,8 @@ test('users are rate limited', function () {
 /*
  * Phase 0 QA cases. The starter kit tests above stay in place.
  * These follow the same Fortify routes: GET /login, POST /login (login.store),
- * POST /logout, GET /dashboard. Permission enforcement on the dashboard is
- * still todo until dashboard.view exists.
+ * POST /logout, GET /dashboard. Opening the dashboard requires dashboard.view.
+ * A user without it receives the 403 page. Those cases are live.
  */
 
 it('renders the login page for guests', function () {
