@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { FlashStatus } from '@/components/flash-status';
 import { IntakeActions } from '@/components/intake-actions';
 import { PageHeader } from '@/components/page-header';
+import type { ReportDocumentOption } from '@/components/report-menu';
 import {
     ReturnIntakeDialog,
     type ReturnIntakeTarget,
@@ -50,6 +51,7 @@ type IntakeSummary = {
     editable: boolean;
     return_remark: string | null;
     history: HistoryEntry[];
+    documents: ReportDocumentOption[];
 };
 
 function Fact({ label, value }: { label: string; value: string }) {
@@ -96,6 +98,7 @@ export default function IntakeShow({ intake }: { intake: IntakeSummary }) {
                                 id: intake.id,
                                 status: intake.status,
                                 remark: intake.return_remark,
+                                documents: intake.documents,
                             }}
                             showView={false}
                             toIndexOnDelete

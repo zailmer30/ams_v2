@@ -26,6 +26,18 @@ function p2Tables(): array
     ];
 }
 
+/**
+ * Migrations added after P2 that roll back first.
+ *
+ * @return list<string>
+ */
+function postP2Migrations(): array
+{
+    return [
+        '2026_12_02_000000_add_report_signatory_settings',
+    ];
+}
+
 it('migrates the p2 schema up and rolls it back to the pre-p2 state', function () {
     $this->artisan('migrate:fresh')->assertSuccessful();
 
@@ -36,7 +48,7 @@ it('migrates the p2 schema up and rolls it back to the pre-p2 state', function (
     expect(Schema::hasTable('users'))->toBeTrue()
         ->and(Schema::hasTable('audit_logs'))->toBeTrue();
 
-    $this->artisan('migrate:rollback', ['--step' => count(p2Tables())])->assertSuccessful();
+    $this->artisan('migrate:rollback', ['--step' => count(p2Tables()) + count(postP2Migrations())])->assertSuccessful();
 
     foreach (p2Tables() as $table) {
         expect(Schema::hasTable($table))->toBeFalse();

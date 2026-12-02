@@ -4,16 +4,17 @@ use App\Models\Intake;
 use App\Models\User;
 use App\Services\Intakes\IntakeStatusService;
 use Illuminate\Contracts\Console\Kernel;
+use Illuminate\Support\Str;
 
 require __DIR__.'/../../vendor/autoload.php';
 
 $app = require __DIR__.'/../../bootstrap/app.php';
 $app->make(Kernel::class)->bootstrap();
 
-$intakeId = (int) ($argv[1] ?? 0);
-$actorId = (int) ($argv[2] ?? 0);
+$intakeId = strtolower((string) ($argv[1] ?? ''));
+$actorId = strtolower((string) ($argv[2] ?? ''));
 
-if ($intakeId < 1 || $actorId < 1) {
+if (! Str::isUlid($intakeId) || ! Str::isUlid($actorId)) {
     fwrite(STDERR, "Usage: submit-intake.php {intakeId} {actorId}\n");
     exit(1);
 }

@@ -32,7 +32,7 @@ class ReportController extends Controller
             'intakes' => $intakes,
             'tabCounts' => $this->listing->tabCounts($unfiltered),
             'byType' => $this->byType($unfiltered),
-            'documents' => $this->documents(),
+            'documents' => ReportDocument::options(),
             'filters' => $filters,
             'options' => $this->listing->options(),
         ]);
@@ -77,22 +77,5 @@ class ReportController extends Controller
         }
 
         return $items;
-    }
-
-    /**
-     * @return list<array{key: string, label: string}>
-     */
-    private function documents(): array
-    {
-        $documents = [];
-
-        foreach (ReportDocument::cases() as $document) {
-            $documents[] = [
-                'key' => $document->value,
-                'label' => $document->label(),
-            ];
-        }
-
-        return $documents;
     }
 }

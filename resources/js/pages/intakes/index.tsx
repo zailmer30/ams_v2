@@ -13,11 +13,14 @@ import {
     type IntakeFilterValues,
 } from '@/components/intake-filters';
 import { PageHeader } from '@/components/page-header';
-import { PrintSoonButton } from '@/components/print-soon';
 import {
     ReturnIntakeDialog,
     type ReturnIntakeTarget,
 } from '@/components/return-intake-dialog';
+import {
+    BulkPrintButton,
+    type ReportDocumentOption,
+} from '@/components/report-menu';
 import { StatusBadge, type StatusName } from '@/components/status-badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -76,6 +79,7 @@ type IntakeRow = {
     status: string;
     encoded_at: string;
     remark: string | null;
+    documents: ReportDocumentOption[];
 };
 
 type TabCounts = {
@@ -276,7 +280,7 @@ export default function IntakesIndex({
                                     }
                                 />
                             )}
-                            <PrintSoonButton />
+                            <BulkPrintButton ids={selected} />
                             {can('intakes.export') && (
                                 <Button variant="outline" size="sm" asChild>
                                     <a

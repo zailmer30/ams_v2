@@ -4,6 +4,7 @@ namespace App\Services\Intakes;
 
 use App\Enums\IntakeStatus;
 use App\Enums\IntakeType;
+use App\Enums\ReportDocument;
 use App\Models\Assistance;
 use App\Models\Barangay;
 use App\Models\Beneficiary;
@@ -147,7 +148,8 @@ class IntakeListing
      *     type: string|null,
      *     status: string,
      *     encoded_at: string,
-     *     remark: string|null
+     *     remark: string|null,
+     *     documents: list<array{key: string, label: string}>
      * }
      */
     public function row(Intake $intake): array
@@ -168,6 +170,7 @@ class IntakeListing
             'remark' => $intake->status === IntakeStatus::Returned && is_string($remark) && $remark !== ''
                 ? $remark
                 : null,
+            'documents' => ReportDocument::options($intake),
         ];
     }
 

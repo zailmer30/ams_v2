@@ -5,6 +5,7 @@ namespace App\Services\Intakes;
 use App\Enums\IntakeSource;
 use App\Enums\IntakeStatus;
 use App\Enums\IntakeType;
+use App\Enums\ReportDocument;
 use App\Models\Assistance;
 use App\Models\Barangay;
 use App\Models\Beneficiary;
@@ -89,6 +90,7 @@ class IntakePageData
             'editable' => in_array($intake->status, [IntakeStatus::Draft, IntakeStatus::Returned], true),
             'return_remark' => $intake->status === IntakeStatus::Returned ? $this->latestReturnRemark($intake) : null,
             'history' => $this->history($intake),
+            'documents' => ReportDocument::options($intake),
         ];
     }
 

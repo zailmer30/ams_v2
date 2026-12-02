@@ -9,12 +9,14 @@ use Illuminate\Database\Seeder;
 class SettingSeeder extends Seeder
 {
     /**
-     * Seed only the report signatory keys the old AMS printouts already used.
+     * Seed the report signatory keys in ApplicationSettings::LABELS.
      *
      * Old helper keys with spaces are stored in snake_case:
      * - `governor` ← `governor`
      * - `pswd_officer` ← `pswd officer`
      * - `disbursing_officer` ← `disbursing officer`
+     * `budget_officer`, `accountant`, and `treasurer` replace names the old
+     * OBR and disbursement voucher hardcoded.
      *
      * Values are empty placeholders (never real personal data). Existing rows
      * are left unchanged so a re-seed does not wipe admin-entered names.

@@ -8,7 +8,10 @@ import {
     type IntakeFilterValues,
 } from '@/components/intake-filters';
 import { PageHeader } from '@/components/page-header';
-import { PrintSoonButton, SoonTag } from '@/components/print-soon';
+import {
+    ReportMenu,
+    type ReportDocumentOption,
+} from '@/components/report-menu';
 import { StatusBadge, type StatusName } from '@/components/status-badge';
 import { Button } from '@/components/ui/button';
 import { useCan } from '@/lib/can';
@@ -52,6 +55,7 @@ type ReportRow = {
     type: string | null;
     status: string;
     encoded_at: string;
+    documents: ReportDocumentOption[];
 };
 
 type TabCounts = {
@@ -69,13 +73,11 @@ type TypeTotal = {
     amount: string;
 };
 
-type ReportDocument = { key: string; label: string };
-
 type PageProps = {
     intakes: LaravelPaginator<ReportRow>;
     tabCounts: TabCounts;
     byType: TypeTotal[];
-    documents: ReportDocument[];
+    documents: ReportDocumentOption[];
     filters: IntakeFilterValues;
     options: IntakeFilterOptions;
 };
@@ -197,8 +199,8 @@ export default function ReportsIndex({
                             Documents
                         </h2>
                         <p className="mt-1 text-[12px] text-zinc-500">
-                            Printed per intake. PDF generation is not available
-                            yet.
+                            Printed per intake on 8.5 × 13 in paper. Money
+                            documents print once the intake is approved.
                         </p>
                         <ul className="mt-3 divide-y divide-zinc-100 text-[13px]">
                             {documents.map((document) => (
@@ -213,7 +215,6 @@ export default function ReportsIndex({
                                         />
                                         {document.label}
                                     </span>
-                                    <SoonTag />
                                 </li>
                             ))}
                         </ul>
@@ -392,12 +393,20 @@ export default function ReportsIndex({
                             id: 'actions',
                             header: 'Actions',
                             className: 'text-right',
-                            cell: () =>
-                                can('reports.print') ? (
-                                    <PrintSoonButton label="Generate PDF" />
+                            cell: (row) =>
+                                row.documents.length > 0 ? (
+                                    <ReportMenu
+                                        intakeId={row.id}
+                                        documents={row.documents}
+                                        label={
+                                            can('reports.print')
+                                                ? 'Generate PDF'
+                                                : 'Preview'
+                                        }
+                                    />
                                 ) : (
                                     <span className="text-[12px] text-zinc-400">
-                                        View only
+                                        Nothing to print yet
                                     </span>
                                 ),
                         },

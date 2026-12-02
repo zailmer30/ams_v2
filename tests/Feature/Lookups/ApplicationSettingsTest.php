@@ -18,10 +18,13 @@ test('application settings update existing keys and refuse new ones', function (
         ->assertOk()
         ->assertInertia(fn ($page) => $page
             ->component('admin/settings')
-            ->has('settings', 3)
+            ->has('settings', 6)
             ->where('settings.0.key', 'governor')
             ->where('settings.1.key', 'pswd_officer')
             ->where('settings.2.key', 'disbursing_officer')
+            ->where('settings.3.key', 'budget_officer')
+            ->where('settings.4.key', 'accountant')
+            ->where('settings.5.key', 'treasurer')
         );
 
     $this->actingAs($manager)
@@ -34,7 +37,7 @@ test('application settings update existing keys and refuse new ones', function (
         ->assertRedirect(route('settings.show'));
 
     expect(Setting::query()->where('key', 'governor')->value('value'))->toBe('Sample Governor')
-        ->and(Setting::query()->count())->toBe(3)
+        ->and(Setting::query()->count())->toBe(6)
         ->and(Setting::query()->where('key', 'pswd_officer')->value('value'))->toBe('')
         ->and(Setting::query()->where('key', 'disbursing_officer')->value('value'))->toBe('');
 
@@ -44,7 +47,7 @@ test('application settings update existing keys and refuse new ones', function (
         'subject_type' => (new Setting)->getMorphClass(),
     ]);
 
-    expect(Setting::query()->count())->toBe(3);
+    expect(Setting::query()->count())->toBe(6);
 
     $this->actingAs($manager)
         ->from(route('settings.show'))
@@ -95,4 +98,18 @@ test('a user with no permissions cannot open application settings', function () 
     $this->actingAs($user)
         ->get(route('settings.show'))
         ->assertForbidden();
+});
+
+test('the report signatory migration adds missing keys without touching filled ones', function () {
+    $migration = require database_path('migrations/2026_12_02_000000_add_report_signatory_settings.php');
+
+    Setting::query()->whereIn('key', ['accountant', 'treasurer'])->delete();
+    Setting::query()->updateOrCreate(['key' => 'budget_officer'], ['value' => 'Kept Budget Officer']);
+
+    $migration->up();
+
+    expect(Setting::query()->where('key', 'budget_officer')->value('value'))->toBe('Kept Budget Officer')
+        ->and(Setting::query()->where('key', 'accountant')->value('value'))->toBe('')
+        ->and(Setting::query()->where('key', 'treasurer')->value('value'))->toBe('')
+        ->and(Setting::query()->whereIn('key', ['budget_officer', 'accountant', 'treasurer'])->count())->toBe(3);
 });

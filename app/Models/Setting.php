@@ -15,8 +15,9 @@ use Illuminate\Support\Carbon;
  * - `governor` (old: `governor`)
  * - `pswd_officer` (old: `pswd officer`)
  * - `disbursing_officer` (old: `disbursing officer`)
+ * - `budget_officer`, `accountant`, `treasurer` (hardcoded on the old OBR and DV)
  *
- * Do not invent additional keys.
+ * The list lives in ApplicationSettings. Do not invent additional keys.
  *
  * @property string $id
  * @property string $key

@@ -1,6 +1,9 @@
 import { Link, router } from '@inertiajs/react';
 import { toast } from 'sonner';
-import { PrintSoonButton } from '@/components/print-soon';
+import {
+    ReportMenu,
+    type ReportDocumentOption,
+} from '@/components/report-menu';
 import { Button } from '@/components/ui/button';
 import { useCan } from '@/lib/can';
 import { readError } from '@/lib/form-errors';
@@ -17,6 +20,7 @@ export type IntakeActionTarget = {
     id: string;
     status: string;
     remark?: string | null;
+    documents?: ReportDocumentOption[];
 };
 
 function reportFailure(errors: object): void {
@@ -135,7 +139,10 @@ export function IntakeActions({
                     <Link href={show.url(intake.id)}>View</Link>
                 </Button>
             )}
-            <PrintSoonButton label="PDF" />
+            <ReportMenu
+                intakeId={intake.id}
+                documents={intake.documents ?? []}
+            />
             {status === 'Returned' && intake.remark && (
                 <p
                     className="w-full truncate text-left text-[11px] text-red-700"
