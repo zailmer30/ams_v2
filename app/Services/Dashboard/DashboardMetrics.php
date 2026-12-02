@@ -685,9 +685,10 @@ class DashboardMetrics
         $case = $this->caseExpression($buckets);
         $bindings = $this->caseBindings($buckets);
         $last = $buckets[count($buckets) - 1];
+        // Group by the alias: MySQL's ONLY_FULL_GROUP_BY cannot match a repeated CASE whose dates are separate placeholders.
         $rows = $this->constrain($this->base(), $buckets[0]['start'], $last['end'])
             ->selectRaw($case.' as bucket, SUM(intakes.assistance_amount) as amount', $bindings)
-            ->groupByRaw($case, $bindings)
+            ->groupBy('bucket')
             ->get();
 
         $amounts = [];
@@ -720,7 +721,7 @@ class DashboardMetrics
         $last = $buckets[count($buckets) - 1];
         $rows = $this->constrain($this->base(), $buckets[0]['start'], $last['end'])
             ->selectRaw($case.' as bucket, intakes.intake_source as source, COUNT(*) as intake_count', $bindings)
-            ->groupByRaw($case.', intakes.intake_source', $bindings)
+            ->groupBy('bucket', 'intakes.intake_source')
             ->get();
 
         $counts = [];
