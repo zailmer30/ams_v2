@@ -9,6 +9,7 @@ use App\Http\Controllers\FundSourceController;
 use App\Http\Controllers\IntakeController;
 use App\Http\Controllers\MunicipalityController;
 use App\Http\Controllers\PayeeController;
+use App\Http\Controllers\ReportController;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
@@ -114,6 +115,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->middleware('permission:intakes.delete')
         ->whereUlid('intake')
         ->name('intakes.destroy');
+
+    Route::get('reports', [ReportController::class, 'index'])
+        ->middleware('permission:reports.view')
+        ->name('reports.index');
 
     Route::get('fund-sources', [FundSourceController::class, 'index'])
         ->middleware('permission:fund_sources.view')

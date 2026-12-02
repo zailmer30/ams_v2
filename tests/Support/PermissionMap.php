@@ -301,6 +301,13 @@ return [
         [
             'permission' => 'reports.view',
             'method' => 'GET',
+            'uri' => '/reports',
+            'route' => 'reports.index',
+            'live' => true,
+        ],
+        [
+            'permission' => 'reports.view',
+            'method' => 'GET',
             'uri' => '/intakes/{intake}/reports/intake',
             'route' => 'intakes.reports.intake',
             'needs' => 'intake',

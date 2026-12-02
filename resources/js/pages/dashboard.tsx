@@ -14,7 +14,6 @@ import {
 } from 'lucide-react';
 import { ApprovedAreaChart, IntakeDonut } from '@/components/dashboard-charts';
 import { PageHeader } from '@/components/page-header';
-import { SoonTag } from '@/components/print-soon';
 import { StatCard } from '@/components/stat-card';
 import { StatusBadge, type StatusName } from '@/components/status-badge';
 import { useCan } from '@/lib/can';
@@ -28,6 +27,7 @@ import {
     show,
 } from '@/routes/intakes';
 import { index as municipalityIndex } from '@/routes/municipalities';
+import { index as reportsIndex } from '@/routes/reports';
 
 const RELOAD = [
     'filters',
@@ -544,14 +544,12 @@ export default function Dashboard({
                             </tbody>
                         </table>
                         {can('reports.view') && (
-                            <button
-                                type="button"
-                                disabled
+                            <Link
+                                href={reportsIndex.url()}
                                 className="btn btn-outline mt-4 w-full"
                             >
                                 View intake type report
-                                <SoonTag />
-                            </button>
+                            </Link>
                         )}
                     </div>
                 </section>
