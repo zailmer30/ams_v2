@@ -183,7 +183,7 @@ if (! function_exists('amsIntakeDraftPayload')) {
      *
      * @return array<string, mixed>
      */
-    function amsIntakeDraftPayload(int $municipalityId, int $barangayId): array
+    function amsIntakeDraftPayload(string $municipalityId, string $barangayId): array
     {
         return [
             'client_last_name' => 'Dela Cruz',

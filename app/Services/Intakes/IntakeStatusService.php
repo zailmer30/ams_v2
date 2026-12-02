@@ -122,7 +122,7 @@ class IntakeStatusService
      * Approve each id. One intake that is not For review rejects the batch,
      * and each id still goes through approve() so the permission is checked again.
      *
-     * @param  list<int>  $ids
+     * @param  list<string>  $ids
      */
     public function approveMany(User $actor, array $ids): int
     {
@@ -145,7 +145,7 @@ class IntakeStatusService
     /**
      * Delete each draft. A non-draft rejects the whole batch with 403, even for Super Admin.
      *
-     * @param  list<int>  $ids
+     * @param  list<string>  $ids
      */
     public function deleteMany(User $actor, array $ids): int
     {
@@ -297,7 +297,7 @@ class IntakeStatusService
      * Check every row before the first write, then run the action. The callback
      * calls the single-intake method, which checks the permission and status again.
      *
-     * @param  list<int>  $ids
+     * @param  list<string>  $ids
      * @param  callable(Intake): void  $guard
      * @param  callable(Intake): void  $action
      */

@@ -123,7 +123,7 @@ class FundSourceController extends Controller
      * Read-only yearly totals. `share` from the service is a fraction of the
      * year total, not a budget, and is not sent to this screen.
      *
-     * @return array{year: int, items: list<array{id: int, name: string, code: string, amount: string}>, total: string}
+     * @return array{year: int, items: list<array{id: string, name: string, code: string, amount: string}>, total: string}
      */
     private function totalsPayload(int $year): array
     {

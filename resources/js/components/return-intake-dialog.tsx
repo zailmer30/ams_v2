@@ -23,7 +23,7 @@ const REASONS = [
 const REMARK_LIMIT = 500;
 
 export type ReturnIntakeTarget = {
-    id: number;
+    id: string;
     client_name: string;
     control_number: string | null;
     amount: string | null;

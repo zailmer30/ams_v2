@@ -23,7 +23,7 @@ import {
 } from '@/routes/municipalities';
 
 type MunicipalityRow = {
-    id: number;
+    id: string;
     name: string;
     psgc_code: string | null;
     barangay_count: number;

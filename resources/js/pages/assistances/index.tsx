@@ -22,7 +22,7 @@ import {
 } from '@/routes/assistances';
 
 type AssistanceRow = {
-    id: number;
+    id: string;
     name: string;
     slug: string;
     description: string | null;

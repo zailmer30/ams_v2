@@ -16,7 +16,7 @@ class UserManager
     ) {}
 
     /**
-     * @param  list<int>  $roleIds
+     * @param  list<string>  $roleIds
      */
     public function create(string $name, string $email, string $password, array $roleIds): User
     {
@@ -53,7 +53,7 @@ class UserManager
     }
 
     /**
-     * @param  list<int>  $roleIds
+     * @param  list<string>  $roleIds
      */
     public function syncRoles(User $user, array $roleIds): User
     {

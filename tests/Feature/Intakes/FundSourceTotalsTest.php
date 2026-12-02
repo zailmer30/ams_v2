@@ -12,8 +12,8 @@ function fundSourceTotals(): FundSourceTotals
 }
 
 /**
- * @param  list<array{id: int, name: string, code: string, amount: string, share: float}>  $items
- * @return array<string, array{id: int, name: string, code: string, amount: string, share: float}>
+ * @param  list<array{id: string, name: string, code: string, amount: string, share: float}>  $items
+ * @return array<string, array{id: string, name: string, code: string, amount: string, share: float}>
  */
 function fundSourceItemsByName(array $items): array
 {

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Database\Factories\BarangayFactory;
+use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -11,8 +12,8 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
 
 /**
- * @property int $id
- * @property int $municipality_id
+ * @property string $id
+ * @property string $municipality_id
  * @property string $name
  * @property string|null $psgc_code
  * @property bool $is_active
@@ -23,7 +24,7 @@ use Illuminate\Support\Carbon;
 class Barangay extends Model
 {
     /** @use HasFactory<BarangayFactory> */
-    use HasFactory, SoftDeletes;
+    use HasFactory, HasUlids, SoftDeletes;
 
     /**
      * @var list<string>

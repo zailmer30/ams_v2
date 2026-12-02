@@ -7,6 +7,7 @@ use App\Models\Beneficiary;
 use App\Models\Client;
 use App\Models\Intake;
 use App\Models\Payee;
+use Illuminate\Support\Str;
 
 /**
  * Runs AssessmentText against an unsaved intake so the review step can
@@ -23,11 +24,11 @@ class IntakeAssessmentPreview
     {
         $assistanceId = $input['assistance_id'] ?? null;
 
-        if (! is_numeric($assistanceId)) {
+        if (! is_string($assistanceId) || ! Str::isUlid($assistanceId)) {
             return '';
         }
 
-        $assistance = Assistance::query()->find((int) $assistanceId);
+        $assistance = Assistance::query()->find(strtolower($assistanceId));
 
         if (! $assistance instanceof Assistance || $assistance->problem_presented === '') {
             return '';
@@ -65,8 +66,8 @@ class IntakeAssessmentPreview
 
         $payeeId = $input['payee_id'] ?? null;
 
-        if (is_numeric($payeeId)) {
-            $payee = Payee::query()->find((int) $payeeId);
+        if (is_string($payeeId) && Str::isUlid($payeeId)) {
+            $payee = Payee::query()->find(strtolower($payeeId));
 
             if ($payee instanceof Payee) {
                 $intake->setRelation('payee', $payee);

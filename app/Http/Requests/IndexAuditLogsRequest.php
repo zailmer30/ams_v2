@@ -8,6 +8,7 @@ use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 
 class IndexAuditLogsRequest extends FormRequest
 {
@@ -106,8 +107,8 @@ class IndexAuditLogsRequest extends FormRequest
         }
 
         if ($filters['actor'] !== '') {
-            if (ctype_digit($filters['actor'])) {
-                $query->where('actor_id', (int) $filters['actor']);
+            if (Str::isUlid($filters['actor'])) {
+                $query->where('actor_id', strtolower($filters['actor']));
             } else {
                 $query->whereRaw('0 = 1');
             }

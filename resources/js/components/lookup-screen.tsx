@@ -28,7 +28,7 @@ export type LookupFilters = {
     year?: number;
 };
 
-export function LookupScreen<T extends { id: number }>({
+export function LookupScreen<T extends { id: string }>({
     title,
     subtitle,
     crumbs,

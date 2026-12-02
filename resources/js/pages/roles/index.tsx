@@ -43,7 +43,7 @@ import { destroy, index, store, update } from '@/routes/roles';
 import { index as usersIndex } from '@/routes/users';
 
 type RoleSummary = {
-    id: number;
+    id: string;
     key: string;
     name: string;
     description: string | null;
@@ -59,7 +59,7 @@ type ModuleRow = {
 
 type RolesPageProps = {
     roles: RoleSummary[];
-    selectedRoleId: number | null;
+    selectedRoleId: string | null;
     modules: ModuleRow[];
     actions: string[];
     granted: string[];

@@ -5,6 +5,7 @@ namespace App\Services\Intakes;
 use App\Enums\IntakeType;
 use App\Models\ControlNumberSequence;
 use App\Models\Intake;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -29,6 +30,7 @@ class ControlNumberGenerator
         $year = $this->currentYear();
 
         ControlNumberSequence::query()->insertOrIgnore([
+            'id' => strtolower((string) Str::ulid()),
             'intake_type' => $type->value,
             'year' => $year,
             'last_value' => 0,

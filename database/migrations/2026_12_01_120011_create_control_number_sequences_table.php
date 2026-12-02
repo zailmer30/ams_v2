@@ -12,7 +12,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('control_number_sequences', function (Blueprint $table) {
-            $table->id();
+            $table->ulid('id')->primary();
             $table->string('intake_type');
             $table->unsignedSmallInteger('year');
             $table->unsignedInteger('last_value')->default(0);

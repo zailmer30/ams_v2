@@ -12,8 +12,8 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('family_members', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('intake_id')->constrained('intakes')->cascadeOnDelete();
+            $table->ulid('id')->primary();
+            $table->foreignUlid('intake_id')->constrained('intakes')->cascadeOnDelete();
             $table->string('name');
             $table->string('gender')->nullable();
             $table->string('civil_status')->nullable();

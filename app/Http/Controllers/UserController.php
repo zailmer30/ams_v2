@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Services\UserManager;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -50,7 +51,7 @@ class UserController extends Controller
             $request->string('name')->toString(),
             $request->string('email')->toString(),
             $request->string('password')->toString(),
-            $this->integerList($request->validated('roles', [])),
+            $this->ulidList($request->validated('roles', [])),
         );
 
         return redirect()
@@ -93,7 +94,7 @@ class UserController extends Controller
     {
         $this->users->syncRoles(
             $user,
-            $this->integerList($request->validated('roles', [])),
+            $this->ulidList($request->validated('roles', [])),
         );
 
         return redirect()
@@ -158,7 +159,7 @@ class UserController extends Controller
     }
 
     /**
-     * @return list<array{id: int|string, name: string, key: string, system: bool, description: string|null}>
+     * @return list<array{id: string, name: string, key: string, system: bool, description: string|null}>
      */
     private function roleOptions(): array
     {
@@ -178,9 +179,9 @@ class UserController extends Controller
     }
 
     /**
-     * @return list<int>
+     * @return list<string>
      */
-    private function integerList(mixed $values): array
+    private function ulidList(mixed $values): array
     {
         if (! is_array($values)) {
             return [];
@@ -189,10 +190,8 @@ class UserController extends Controller
         $ids = [];
 
         foreach ($values as $value) {
-            if (is_int($value)) {
-                $ids[] = $value;
-            } elseif (is_string($value) && ctype_digit($value)) {
-                $ids[] = (int) $value;
+            if (is_string($value) && Str::isUlid($value)) {
+                $ids[] = strtolower($value);
             }
         }
 

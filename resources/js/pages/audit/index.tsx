@@ -26,17 +26,17 @@ import { index as auditIndex } from '@/routes/audit';
 import { index as rolesIndex } from '@/routes/roles';
 
 type Actor = {
-    id: number;
+    id: string;
     name: string;
     email: string;
 };
 
 type AuditEntry = {
-    id: number;
+    id: string;
     action: string;
     actor: Actor | null;
     subject_type: string;
-    subject_id: number;
+    subject_id: string;
     before: Record<string, unknown> | null;
     after: Record<string, unknown> | null;
     created_at: string | null;
@@ -88,7 +88,7 @@ type AuditPageProps = {
         direction: string;
     };
     actions: string[];
-    actors: { id: number; name: string }[];
+    actors: { id: string; name: string }[];
 };
 
 export default function AuditIndex({
@@ -124,8 +124,8 @@ export default function AuditIndex({
             !options.some((actor) => String(actor.id) === filters.actor)
         ) {
             options.unshift({
-                id: Number(filters.actor) || 0,
-                name: `User #${filters.actor}`,
+                id: filters.actor,
+                name: `User ${filters.actor}`,
             });
         }
 

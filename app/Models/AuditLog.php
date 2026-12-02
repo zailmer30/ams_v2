@@ -2,16 +2,17 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
 /**
- * @property int $id
- * @property int|null $actor_id
+ * @property string $id
+ * @property string|null $actor_id
  * @property string $action
  * @property string $subject_type
- * @property int $subject_id
+ * @property string $subject_id
  * @property array<string, mixed>|null $before
  * @property array<string, mixed>|null $after
  * @property Carbon|null $created_at
@@ -19,6 +20,8 @@ use Illuminate\Support\Carbon;
  */
 class AuditLog extends Model
 {
+    use HasUlids;
+
     protected $fillable = [
         'actor_id',
         'action',

@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Casts\EncryptedDate;
 use Carbon\CarbonInterface;
 use Database\Factories\BeneficiaryFactory;
+use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -13,12 +14,12 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
 
 /**
- * @property int $id
+ * @property string $id
  * @property string $last_name
  * @property string $first_name
  * @property string|null $middle_name
  * @property string|null $suffix
- * @property int $barangay_id
+ * @property string $barangay_id
  * @property string|null $street
  * @property string|null $contact_number
  * @property CarbonInterface|null $birthdate
@@ -34,7 +35,7 @@ use Illuminate\Support\Carbon;
 class Beneficiary extends Model
 {
     /** @use HasFactory<BeneficiaryFactory> */
-    use HasFactory, SoftDeletes;
+    use HasFactory, HasUlids, SoftDeletes;
 
     /**
      * @var list<string>

@@ -16,7 +16,7 @@ import type { LaravelPaginator } from '@/lib/paginator';
 import { deactivate, index, reactivate, store, update } from '@/routes/payees';
 
 type PayeeRow = {
-    id: number;
+    id: string;
     name: string;
     title: string | null;
     address: string | null;

@@ -22,7 +22,7 @@ import { deactivate, edit, index, reactivate, update } from '@/routes/users';
 import { update as updateRoles } from '@/routes/users/roles';
 
 type RoleOption = {
-    id: number;
+    id: string;
     name: string;
     key: string;
     system: boolean;
@@ -30,14 +30,14 @@ type RoleOption = {
 };
 
 type Account = {
-    id: number;
+    id: string;
     name: string;
     email: string;
     deactivated_at: string | null;
-    roles: { id: number; name: string; system: boolean }[];
+    roles: { id: string; name: string; system: boolean }[];
 };
 
-function sameIds(left: number[], right: number[]): boolean {
+function sameIds(left: string[], right: string[]): boolean {
     if (left.length !== right.length) {
         return false;
     }

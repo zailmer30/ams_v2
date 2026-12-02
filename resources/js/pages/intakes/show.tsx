@@ -25,7 +25,7 @@ function asStatus(value: string): StatusName {
 }
 
 type HistoryEntry = {
-    id: number;
+    id: string;
     from_status: string | null;
     to_status: string;
     actor: string;
@@ -34,7 +34,7 @@ type HistoryEntry = {
 };
 
 type IntakeSummary = {
-    id: number;
+    id: string;
     control_number: string | null;
     status: string;
     client_name: string;

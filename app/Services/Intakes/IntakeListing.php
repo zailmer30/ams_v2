@@ -95,8 +95,8 @@ class IntakeListing
     /**
      * @return array{
      *     types: list<array{value: string, label: string}>,
-     *     municipalities: list<array{id: int, name: string}>,
-     *     fund_sources: list<array{id: int, title: string}>
+     *     municipalities: list<array{id: string, name: string}>,
+     *     fund_sources: list<array{id: string, title: string}>
      * }
      */
     public function options(): array
@@ -137,7 +137,7 @@ class IntakeListing
 
     /**
      * @return array{
-     *     id: int,
+     *     id: string,
      *     control_number: string|null,
      *     client_name: string,
      *     client_place: string|null,

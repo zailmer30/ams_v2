@@ -24,14 +24,14 @@ import {
 } from '@/routes/municipalities/barangays';
 
 type Municipality = {
-    id: number;
+    id: string;
     name: string;
     psgc_code: string | null;
     is_active: boolean;
 };
 
 type BarangayRow = {
-    id: number;
+    id: string;
     name: string;
     psgc_code: string | null;
     is_active: boolean;

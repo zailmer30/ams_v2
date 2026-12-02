@@ -58,7 +58,7 @@ class AuditLogController extends Controller
     }
 
     /**
-     * @return list<array{id: int, name: string}>
+     * @return list<array{id: string, name: string}>
      */
     private function actorOptions(): array
     {

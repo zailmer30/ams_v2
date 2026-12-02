@@ -3,14 +3,15 @@
 namespace App\Models;
 
 use Database\Factories\FamilyMemberFactory;
+use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
 /**
- * @property int $id
- * @property int $intake_id
+ * @property string $id
+ * @property string $intake_id
  * @property string $name
  * @property string|null $gender
  * @property string|null $civil_status
@@ -24,7 +25,7 @@ use Illuminate\Support\Carbon;
 class FamilyMember extends Model
 {
     /** @use HasFactory<FamilyMemberFactory> */
-    use HasFactory;
+    use HasFactory, HasUlids;
 
     /**
      * @var list<string>

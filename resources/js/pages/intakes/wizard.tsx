@@ -62,7 +62,7 @@ import {
 } from '@/routes/intakes';
 
 type IntakeMeta = {
-    id: number;
+    id: string;
     status: string;
     saved_at: string | null;
     return_remark: string | null;
@@ -88,12 +88,12 @@ function csrfToken(): string {
     return match?.[1] ? decodeURIComponent(match[1]) : '';
 }
 
-function idValue(value: number | ''): string {
-    return value === '' ? '' : String(value);
+function idValue(value: string): string {
+    return value;
 }
 
-function parseId(value: string): number | '' {
-    return value === '' ? '' : Number(value);
+function parseId(value: string): string {
+    return value;
 }
 
 function MobileInput({

@@ -36,7 +36,7 @@ class StoreUserRequest extends FormRequest
             'email' => ['required', 'string', 'email', 'max:255', Rule::unique(User::class, 'email')],
             'password' => $this->passwordRules(),
             'roles' => ['sometimes', 'array'],
-            'roles.*' => ['integer', 'distinct', Rule::exists(Role::class, 'id')],
+            'roles.*' => ['string', 'regex:/^[0-9A-HJKMNP-TV-Z]{26}$/i', 'distinct', Rule::exists(Role::class, 'id')],
         ];
     }
 }

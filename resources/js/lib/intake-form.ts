@@ -48,7 +48,7 @@ export type DetailKey =
     | 'time';
 
 export type IntakeForm = {
-    client_id: number | null;
+    client_id: string | null;
     client_last_name: string;
     client_first_name: string;
     client_middle_name: string;
@@ -57,8 +57,8 @@ export type IntakeForm = {
     client_gender: string;
     client_civil_status: string;
     client_contact_number: string;
-    client_municipality_id: number | '';
-    client_barangay_id: number | '';
+    client_municipality_id: string;
+    client_barangay_id: string;
     client_street: string;
     client_occupation: string;
     client_earning: string;
@@ -72,8 +72,8 @@ export type IntakeForm = {
     beneficiary_gender: string;
     beneficiary_civil_status: string;
     beneficiary_contact_number: string;
-    beneficiary_municipality_id: number | '';
-    beneficiary_barangay_id: number | '';
+    beneficiary_municipality_id: string;
+    beneficiary_barangay_id: string;
     beneficiary_street: string;
     beneficiary_occupation: string;
     beneficiary_earnings: string;
@@ -81,10 +81,10 @@ export type IntakeForm = {
     family: FamilyRow[];
     sub_category: string[];
     disability: string;
-    assistance_id: number | '';
-    payee_id: number | '';
-    fund_source_id: number | '';
-    reviewed_by: number | '';
+    assistance_id: string;
+    payee_id: string;
+    fund_source_id: string;
+    reviewed_by: string;
     assistance_amount: string;
     details: Record<DetailKey, string>;
     intake_type: string;
@@ -98,17 +98,17 @@ export type IntakeForm = {
 };
 
 export type MunicipalityOption = {
-    id: number;
+    id: string;
     name: string;
-    barangays: { id: number; name: string }[];
+    barangays: { id: string; name: string }[];
 };
 
 export type IntakeLookups = {
     municipalities: MunicipalityOption[];
-    assistances: { id: number; name: string; description: string | null }[];
-    fundSources: { id: number; title: string; code: string }[];
-    payees: { id: number; name: string; payee_type: string | null }[];
-    reviewers: { id: number; name: string }[];
+    assistances: { id: string; name: string; description: string | null }[];
+    fundSources: { id: string; title: string; code: string }[];
+    payees: { id: string; name: string; payee_type: string | null }[];
+    reviewers: { id: string; name: string }[];
     intakeTypes: Option[];
     intakeSources: Option[];
     options: {
@@ -129,7 +129,7 @@ export type IntakeLookups = {
 };
 
 export type ClientMatch = {
-    id: number;
+    id: string;
     label: string;
     last_name: string;
     first_name: string;
@@ -139,8 +139,8 @@ export type ClientMatch = {
     gender: string;
     civil_status: string;
     contact_number: string;
-    municipality_id: number;
-    barangay_id: number;
+    municipality_id: string;
+    barangay_id: string;
     municipality_name: string;
     barangay_name: string;
     street: string;
@@ -250,8 +250,8 @@ export function initials(first: string, last: string): string {
 
 export function barangaysFor(
     municipalities: readonly MunicipalityOption[],
-    municipalityId: number | '',
-): { id: number; name: string }[] {
+    municipalityId: string,
+): { id: string; name: string }[] {
     if (municipalityId === '') {
         return [];
     }
@@ -265,8 +265,8 @@ export function barangaysFor(
 
 export function placeName(
     municipalities: readonly MunicipalityOption[],
-    municipalityId: number | '',
-    barangayId: number | '',
+    municipalityId: string,
+    barangayId: string,
 ): string {
     const municipality = municipalities.find(
         (item) => item.id === municipalityId,
@@ -431,7 +431,7 @@ export function validateBeneficiaryStep(
 
 export function detailKeysFor(
     lookups: IntakeLookups,
-    assistanceId: number | '',
+    assistanceId: string,
 ): DetailKey[] {
     if (assistanceId === '') {
         return [];

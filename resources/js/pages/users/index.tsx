@@ -34,11 +34,11 @@ import { visitTable } from '@/lib/table-visit';
 import { create, deactivate, edit, index, reactivate } from '@/routes/users';
 
 type UserRow = {
-    id: number;
+    id: string;
     name: string;
     email: string;
     deactivated_at: string | null;
-    roles: { id: number; name: string; system: boolean }[];
+    roles: { id: string; name: string; system: boolean }[];
 };
 
 type UsersPageProps = {
@@ -52,7 +52,7 @@ type UsersPageProps = {
         direction: string;
     };
     roles: {
-        id: number | string;
+        id: string;
         name: string;
         key: string;
         system: boolean;

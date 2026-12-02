@@ -2,13 +2,14 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 
 /**
  * Per-(intake_type, year) control-number counter.
  *
- * @property int $id
+ * @property string $id
  * @property string $intake_type
  * @property int $year
  * @property int $last_value
@@ -17,6 +18,8 @@ use Illuminate\Support\Carbon;
  */
 class ControlNumberSequence extends Model
 {
+    use HasUlids;
+
     /**
      * @var list<string>
      */

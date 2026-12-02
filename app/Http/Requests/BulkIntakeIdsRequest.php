@@ -5,6 +5,7 @@ namespace App\Http\Requests;
 use App\Models\User;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Str;
 
 class BulkIntakeIdsRequest extends FormRequest
 {
@@ -38,8 +39,8 @@ class BulkIntakeIdsRequest extends FormRequest
         $ids = [];
 
         foreach ($raw as $id) {
-            if (is_int($id) || (is_string($id) && ctype_digit($id))) {
-                $ids[] = (int) $id;
+            if (is_string($id) && Str::isUlid($id)) {
+                $ids[] = strtolower($id);
             }
         }
 
@@ -55,12 +56,12 @@ class BulkIntakeIdsRequest extends FormRequest
     {
         return [
             'ids' => ['required', 'array', 'min:1', 'max:100'],
-            'ids.*' => ['integer'],
+            'ids.*' => ['string', 'regex:/^[0-9A-HJKMNP-TV-Z]{26}$/i'],
         ];
     }
 
     /**
-     * @return list<int>
+     * @return list<string>
      */
     public function ids(): array
     {
@@ -72,8 +73,8 @@ class BulkIntakeIdsRequest extends FormRequest
         }
 
         foreach ($ids as $id) {
-            if (is_int($id)) {
-                $clean[] = $id;
+            if (is_string($id) && Str::isUlid($id)) {
+                $clean[] = strtolower($id);
             }
         }
 

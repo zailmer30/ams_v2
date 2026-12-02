@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Models\User;
 use Illuminate\Contracts\Validation\ValidationRule;
+use Illuminate\Support\Str;
 
 class ExportIntakesRequest extends IndexIntakesRequest
 {
@@ -37,13 +38,9 @@ class ExportIntakesRequest extends IndexIntakesRequest
         $ids = [];
 
         foreach ($raw as $id) {
-            if (is_int($id) || (is_string($id) && ctype_digit($id))) {
-                $ids[] = (int) $id;
-
-                continue;
+            if (is_string($id) && Str::isUlid($id)) {
+                $ids[] = strtolower($id);
             }
-
-            $ids[] = $id;
         }
 
         $this->merge(['ids' => array_values(array_unique($ids, SORT_REGULAR))]);
@@ -57,12 +54,12 @@ class ExportIntakesRequest extends IndexIntakesRequest
         return [
             ...parent::rules(),
             'ids' => ['nullable', 'array', 'max:500'],
-            'ids.*' => ['integer'],
+            'ids.*' => ['string', 'regex:/^[0-9A-HJKMNP-TV-Z]{26}$/i'],
         ];
     }
 
     /**
-     * @return list<int>
+     * @return list<string>
      */
     public function selectedIds(): array
     {
@@ -75,8 +72,8 @@ class ExportIntakesRequest extends IndexIntakesRequest
         $clean = [];
 
         foreach ($ids as $id) {
-            if (is_int($id)) {
-                $clean[] = $id;
+            if (is_string($id) && Str::isUlid($id)) {
+                $clean[] = strtolower($id);
             }
         }
 

@@ -12,7 +12,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('fund_sources', function (Blueprint $table) {
-            $table->id();
+            $table->ulid('id')->primary();
             $table->string('title')->unique();
             $table->string('code')->unique();
             $table->boolean('is_active')->default(true);

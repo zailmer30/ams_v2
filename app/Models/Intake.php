@@ -7,6 +7,7 @@ use App\Enums\IntakeStatus;
 use App\Enums\IntakeType;
 use Carbon\CarbonInterface;
 use Database\Factories\IntakeFactory;
+use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -21,16 +22,16 @@ use Illuminate\Support\Carbon;
  * column is null (relationship is implicitly `self`). A separate beneficiary
  * row is stored only when the assistance is for someone else.
  *
- * @property int $id
+ * @property string $id
  * @property string|null $control_number
  * @property IntakeType|null $intake_type
  * @property IntakeSource|null $intake_source
- * @property int $client_id
- * @property int|null $beneficiary_id
- * @property int|null $assistance_id
- * @property int|null $fund_source_id
- * @property int|null $payee_id
- * @property int|null $barangay_id
+ * @property string $client_id
+ * @property string|null $beneficiary_id
+ * @property string|null $assistance_id
+ * @property string|null $fund_source_id
+ * @property string|null $payee_id
+ * @property string|null $barangay_id
  * @property string|null $assistance_amount
  * @property IntakeStatus $status
  * @property CarbonInterface|null $approved_at
@@ -41,8 +42,8 @@ use Illuminate\Support\Carbon;
  * @property list<string>|array<string, mixed>|null $sub_category
  * @property list<string>|array<string, mixed>|null $intake_record
  * @property array<string, mixed>|null $details
- * @property int $processed_by
- * @property int|null $reviewed_by
+ * @property string $processed_by
+ * @property string|null $reviewed_by
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property Carbon|null $deleted_at
@@ -50,7 +51,7 @@ use Illuminate\Support\Carbon;
 class Intake extends Model
 {
     /** @use HasFactory<IntakeFactory> */
-    use HasFactory, SoftDeletes;
+    use HasFactory, HasUlids, SoftDeletes;
 
     /**
      * @var list<string>

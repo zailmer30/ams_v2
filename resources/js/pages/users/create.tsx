@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils';
 import { create, index, store } from '@/routes/users';
 
 type RoleOption = {
-    id: number;
+    id: string;
     name: string;
     key: string;
     system: boolean;
@@ -24,11 +24,11 @@ export default function CreateUser({ roles }: { roles: RoleOption[] }) {
         email: '',
         password: '',
         password_confirmation: '',
-        roles: [] as number[],
+        roles: [] as string[],
     });
     const roleMessages = errorsFor(form.errors, 'roles');
 
-    function toggleRole(id: number, enabled: boolean): void {
+    function toggleRole(id: string, enabled: boolean): void {
         form.setData((current) => {
             const next = new Set(current.roles);
 

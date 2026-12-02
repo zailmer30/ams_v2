@@ -12,16 +12,16 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('intakes', function (Blueprint $table) {
-            $table->id();
+            $table->ulid('id')->primary();
             $table->string('control_number')->nullable()->unique();
             $table->string('intake_type')->nullable();
             $table->string('intake_source')->nullable();
-            $table->foreignId('client_id')->constrained('clients')->restrictOnDelete();
-            $table->foreignId('beneficiary_id')->nullable()->constrained('beneficiaries')->restrictOnDelete();
-            $table->foreignId('assistance_id')->nullable()->constrained('assistances')->restrictOnDelete();
-            $table->foreignId('fund_source_id')->nullable()->constrained('fund_sources')->restrictOnDelete();
-            $table->foreignId('payee_id')->nullable()->constrained('payees')->restrictOnDelete();
-            $table->foreignId('barangay_id')->nullable()->constrained('barangays')->restrictOnDelete();
+            $table->foreignUlid('client_id')->constrained('clients')->restrictOnDelete();
+            $table->foreignUlid('beneficiary_id')->nullable()->constrained('beneficiaries')->restrictOnDelete();
+            $table->foreignUlid('assistance_id')->nullable()->constrained('assistances')->restrictOnDelete();
+            $table->foreignUlid('fund_source_id')->nullable()->constrained('fund_sources')->restrictOnDelete();
+            $table->foreignUlid('payee_id')->nullable()->constrained('payees')->restrictOnDelete();
+            $table->foreignUlid('barangay_id')->nullable()->constrained('barangays')->restrictOnDelete();
             $table->decimal('assistance_amount', 12, 2)->nullable();
             $table->string('status')->default('draft');
             $table->timestamp('approved_at')->nullable();
@@ -32,8 +32,8 @@ return new class extends Migration
             $table->json('sub_category')->nullable();
             $table->json('intake_record')->nullable();
             $table->json('details')->nullable();
-            $table->foreignId('processed_by')->constrained('users')->restrictOnDelete();
-            $table->foreignId('reviewed_by')->nullable()->constrained('users')->restrictOnDelete();
+            $table->foreignUlid('processed_by')->constrained('users')->restrictOnDelete();
+            $table->foreignUlid('reviewed_by')->nullable()->constrained('users')->restrictOnDelete();
             $table->timestamps();
             $table->softDeletes();
 

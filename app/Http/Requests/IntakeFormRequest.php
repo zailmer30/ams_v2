@@ -82,8 +82,8 @@ class IntakeFormRequest extends FormRequest
         $isBeneficiary = $this->boolean('client_is_beneficiary');
         $clientBarangay = $intake?->client?->barangay_id;
         $beneficiaryBarangay = $intake?->beneficiary?->barangay_id;
-        $assistanceId = $this->integer('assistance_id');
-        $description = $assistanceId > 0
+        $assistanceId = $this->string('assistance_id')->toString();
+        $description = $assistanceId !== ''
             ? Assistance::query()->whereKey($assistanceId)->value('description')
             : null;
         $description = is_string($description) ? $description : null;
@@ -92,7 +92,7 @@ class IntakeFormRequest extends FormRequest
             : (IntakeCatalog::DETAIL_FIELDS[$description] ?? []);
 
         $rules = [
-            'client_id' => ['nullable', 'integer', Rule::exists('clients', 'id')->whereNull('deleted_at')],
+            'client_id' => ['nullable', 'regex:/^[0-9A-HJKMNP-TV-Z]{26}$/i', Rule::exists('clients', 'id')->whereNull('deleted_at')],
             'client_last_name' => ['required', 'string', 'max:255'],
             'client_first_name' => ['required', 'string', 'max:255'],
             'client_middle_name' => ['nullable', 'string', 'max:255'],
@@ -101,8 +101,8 @@ class IntakeFormRequest extends FormRequest
             'client_gender' => ['required', Rule::in(array_keys(IntakeCatalog::GENDERS))],
             'client_civil_status' => ['required', Rule::in(array_keys(IntakeCatalog::CIVIL_STATUSES))],
             'client_contact_number' => [$strict ? 'required' : 'nullable', 'regex:/^\d{10}$/'],
-            'client_municipality_id' => ['required', 'integer', $this->activeIdRule('municipalities', $intake?->client?->barangay?->municipality_id)],
-            'client_barangay_id' => ['required', 'integer', $this->barangayRule($this->integer('client_municipality_id'), $clientBarangay)],
+            'client_municipality_id' => ['required', 'regex:/^[0-9A-HJKMNP-TV-Z]{26}$/i', $this->activeIdRule('municipalities', $intake?->client?->barangay?->municipality_id)],
+            'client_barangay_id' => ['required', 'regex:/^[0-9A-HJKMNP-TV-Z]{26}$/i', $this->barangayRule($this->string('client_municipality_id')->toString(), $clientBarangay)],
             'client_street' => ['nullable', 'string', 'max:255'],
             'client_occupation' => ['nullable', 'string', 'max:255'],
             'client_earning' => ['nullable', 'numeric', 'min:0', 'max:9999999999.99', 'decimal:0,2'],
@@ -145,14 +145,14 @@ class IntakeFormRequest extends FormRequest
             'beneficiary_municipality_id' => [
                 Rule::excludeIf($isBeneficiary),
                 'required',
-                'integer',
+                'regex:/^[0-9A-HJKMNP-TV-Z]{26}$/i',
                 $this->activeIdRule('municipalities', $intake?->beneficiary?->barangay?->municipality_id),
             ],
             'beneficiary_barangay_id' => [
                 Rule::excludeIf($isBeneficiary),
                 'required',
-                'integer',
-                $this->barangayRule($this->integer('beneficiary_municipality_id'), $beneficiaryBarangay),
+                'regex:/^[0-9A-HJKMNP-TV-Z]{26}$/i',
+                $this->barangayRule($this->string('beneficiary_municipality_id')->toString(), $beneficiaryBarangay),
             ],
             'beneficiary_street' => $this->beneficiaryText($isBeneficiary, false),
             'beneficiary_occupation' => $this->beneficiaryText($isBeneficiary, false),
@@ -176,14 +176,14 @@ class IntakeFormRequest extends FormRequest
             'sub_category' => ['nullable', 'array'],
             'sub_category.*' => ['string', Rule::in(array_keys(IntakeCatalog::SECTORS))],
             'disability' => ['nullable', Rule::in(array_keys(IntakeCatalog::DISABILITIES))],
-            'assistance_id' => ['nullable', 'integer', $this->activeIdRule('assistances', $intake?->assistance_id)],
+            'assistance_id' => ['nullable', 'regex:/^[0-9A-HJKMNP-TV-Z]{26}$/i', $this->activeIdRule('assistances', $intake?->assistance_id)],
             'payee_id' => [
                 $strict && $description === 'hospital' ? 'required' : 'nullable',
-                'integer',
+                'regex:/^[0-9A-HJKMNP-TV-Z]{26}$/i',
                 $this->payeeRule($description, $intake?->payee_id),
             ],
-            'fund_source_id' => ['nullable', 'integer', $this->activeIdRule('fund_sources', $intake?->fund_source_id)],
-            'reviewed_by' => ['nullable', 'integer', $this->reviewerRule()],
+            'fund_source_id' => ['nullable', 'regex:/^[0-9A-HJKMNP-TV-Z]{26}$/i', $this->activeIdRule('fund_sources', $intake?->fund_source_id)],
+            'reviewed_by' => ['nullable', 'regex:/^[0-9A-HJKMNP-TV-Z]{26}$/i', $this->reviewerRule()],
             'assistance_amount' => ['nullable', 'numeric', 'min:0', 'max:9999999999.99', 'decimal:0,2'],
             'details' => ['nullable', 'array'],
             'intake_type' => [$strict ? 'required' : 'nullable', Rule::enum(IntakeType::class)],
@@ -318,7 +318,7 @@ class IntakeFormRequest extends FormRequest
     /**
      * Active lookup row, or the id already stored on this intake.
      */
-    private function activeIdRule(string $table, ?int $currentId): Exists
+    private function activeIdRule(string $table, ?string $currentId): Exists
     {
         return Rule::exists($table, 'id')->where(function (Builder $query) use ($currentId): void {
             $query->whereNull('deleted_at')->where(function (Builder $query) use ($currentId): void {
@@ -335,7 +335,7 @@ class IntakeFormRequest extends FormRequest
      * Barangay must belong to the posted municipality. Only active barangays,
      * plus the barangay already saved on this intake.
      */
-    private function barangayRule(int $municipalityId, ?int $currentId): Exists
+    private function barangayRule(string $municipalityId, ?string $currentId): Exists
     {
         return Rule::exists('barangays', 'id')->where(function (Builder $query) use ($municipalityId, $currentId): void {
             $query->where('municipality_id', $municipalityId)
@@ -350,7 +350,7 @@ class IntakeFormRequest extends FormRequest
         });
     }
 
-    private function payeeRule(?string $description, ?int $currentId): Exists
+    private function payeeRule(?string $description, ?string $currentId): Exists
     {
         return Rule::exists('payees', 'id')->where(function (Builder $query) use ($description, $currentId): void {
             $query->whereNull('deleted_at')->where(function (Builder $query) use ($currentId): void {

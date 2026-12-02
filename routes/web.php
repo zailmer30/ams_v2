@@ -83,35 +83,35 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->name('intakes.bulk-destroy');
     Route::get('intakes/{intake}', [IntakeController::class, 'show'])
         ->middleware('permission:intakes.view')
-        ->whereNumber('intake')
+        ->whereUlid('intake')
         ->name('intakes.show');
     Route::get('intakes/{intake}/edit', [IntakeController::class, 'edit'])
         ->middleware('permission:intakes.edit')
-        ->whereNumber('intake')
+        ->whereUlid('intake')
         ->name('intakes.edit');
     Route::put('intakes/{intake}', [IntakeController::class, 'update'])
         ->middleware('permission:intakes.edit')
-        ->whereNumber('intake')
+        ->whereUlid('intake')
         ->name('intakes.update');
     Route::post('intakes/{intake}/submit', [IntakeController::class, 'submit'])
         ->middleware('permission:intakes.submit')
-        ->whereNumber('intake')
+        ->whereUlid('intake')
         ->name('intakes.submit');
     Route::post('intakes/{intake}/approve', [IntakeController::class, 'approve'])
         ->middleware('permission:intakes.approve')
-        ->whereNumber('intake')
+        ->whereUlid('intake')
         ->name('intakes.approve');
     Route::post('intakes/{intake}/return', [IntakeController::class, 'returnIntake'])
         ->middleware('permission:intakes.return')
-        ->whereNumber('intake')
+        ->whereUlid('intake')
         ->name('intakes.return');
     Route::post('intakes/{intake}/release', [IntakeController::class, 'release'])
         ->middleware('permission:intakes.release')
-        ->whereNumber('intake')
+        ->whereUlid('intake')
         ->name('intakes.release');
     Route::delete('intakes/{intake}', [IntakeController::class, 'destroy'])
         ->middleware('permission:intakes.delete')
-        ->whereNumber('intake')
+        ->whereUlid('intake')
         ->name('intakes.destroy');
 
     Route::get('fund-sources', [FundSourceController::class, 'index'])

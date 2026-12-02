@@ -12,8 +12,8 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('barangays', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('municipality_id')->constrained('municipalities')->restrictOnDelete();
+            $table->ulid('id')->primary();
+            $table->foreignUlid('municipality_id')->constrained('municipalities')->restrictOnDelete();
             $table->string('name');
             $table->string('psgc_code')->nullable()->unique();
             $table->boolean('is_active')->default(true);

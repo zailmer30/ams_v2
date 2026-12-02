@@ -12,11 +12,11 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('audit_logs', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('actor_id')->nullable()->constrained('users')->nullOnDelete();
+            $table->ulid('id')->primary();
+            $table->foreignUlid('actor_id')->nullable()->constrained('users')->nullOnDelete();
             $table->string('action');
             $table->string('subject_type');
-            $table->unsignedBigInteger('subject_id');
+            $table->ulid('subject_id');
             $table->json('before')->nullable();
             $table->json('after')->nullable();
             $table->timestamps();

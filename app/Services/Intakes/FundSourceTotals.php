@@ -21,7 +21,7 @@ class FundSourceTotals
     /**
      * @return array{
      *     year: int,
-     *     items: list<array{id: int, name: string, code: string, amount: string, share: float}>,
+     *     items: list<array{id: string, name: string, code: string, amount: string, share: float}>,
      *     total: string
      * }
      */

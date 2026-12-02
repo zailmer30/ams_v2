@@ -13,6 +13,7 @@ use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 
 class IndexIntakesRequest extends FormRequest
 {
@@ -53,8 +54,8 @@ class IndexIntakesRequest extends FormRequest
             'search' => ['nullable', 'string', 'max:255'],
             'status' => ['nullable', 'string', 'max:32'],
             'type' => ['nullable', 'string', 'max:32'],
-            'municipality_id' => ['nullable', 'string', 'max:20'],
-            'fund_source_id' => ['nullable', 'string', 'max:20'],
+            'municipality_id' => ['nullable', 'string', 'max:26'],
+            'fund_source_id' => ['nullable', 'string', 'max:26'],
             'date_from' => ['nullable', 'string', 'max:10'],
             'date_to' => ['nullable', 'string', 'max:10'],
             'sort' => ['nullable', 'string', 'max:32'],
@@ -127,22 +128,22 @@ class IndexIntakesRequest extends FormRequest
         }
 
         if ($filters['municipality_id'] !== '') {
-            if (! ctype_digit($filters['municipality_id'])) {
+            if (! Str::isUlid($filters['municipality_id'])) {
                 return $query->whereRaw('0 = 1');
             }
 
-            $municipalityId = (int) $filters['municipality_id'];
+            $municipalityId = strtolower($filters['municipality_id']);
             $query->whereHas('barangay', function (Builder $barangay) use ($municipalityId): void {
                 $barangay->where('municipality_id', $municipalityId);
             });
         }
 
         if ($filters['fund_source_id'] !== '') {
-            if (! ctype_digit($filters['fund_source_id'])) {
+            if (! Str::isUlid($filters['fund_source_id'])) {
                 return $query->whereRaw('0 = 1');
             }
 
-            $query->where('fund_source_id', (int) $filters['fund_source_id']);
+            $query->where('fund_source_id', strtolower($filters['fund_source_id']));
         }
 
         if (! $this->applyDates($query, $filters['date_from'], $filters['date_to'])) {

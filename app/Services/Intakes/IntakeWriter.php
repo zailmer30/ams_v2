@@ -97,7 +97,7 @@ class IntakeWriter
         return $client;
     }
 
-    private function saveBeneficiary(IntakePayload $payload, ?Beneficiary $current, ?int $intakeId): ?Beneficiary
+    private function saveBeneficiary(IntakePayload $payload, ?Beneficiary $current, ?string $intakeId): ?Beneficiary
     {
         if ($payload->clientIsBeneficiary) {
             if ($current instanceof Beneficiary && ! $this->beneficiaryIsShared($current, $intakeId)) {
@@ -128,7 +128,7 @@ class IntakeWriter
         return $beneficiary;
     }
 
-    private function beneficiaryIsShared(Beneficiary $beneficiary, ?int $intakeId): bool
+    private function beneficiaryIsShared(Beneficiary $beneficiary, ?string $intakeId): bool
     {
         $query = $beneficiary->intakes();
 
@@ -170,7 +170,7 @@ class IntakeWriter
     /**
      * @return array<string, string>|null
      */
-    private function details(IntakePayload $payload, ?string $description, ?int $payeeId): ?array
+    private function details(IntakePayload $payload, ?string $description, ?string $payeeId): ?array
     {
         $allowed = is_string($description) && isset(IntakeCatalog::DETAIL_FIELDS[$description])
             ? IntakeCatalog::DETAIL_FIELDS[$description]
@@ -193,7 +193,7 @@ class IntakeWriter
         return $details === [] ? null : $details;
     }
 
-    private function description(?int $assistanceId): ?string
+    private function description(?string $assistanceId): ?string
     {
         if ($assistanceId === null) {
             return null;

@@ -24,7 +24,7 @@ import {
 } from '@/routes/fund-sources';
 
 type FundSourceRow = {
-    id: number;
+    id: string;
     title: string;
     code: string;
     is_active: boolean;
@@ -33,7 +33,7 @@ type FundSourceRow = {
 
 type Totals = {
     year: number;
-    items: { id: number; name: string; code: string; amount: string }[];
+    items: { id: string; name: string; code: string; amount: string }[];
     total: string;
 };
 

@@ -1,11 +1,11 @@
 <?php
 
 use App\Authorization\PermissionCatalog;
+use App\Models\Permission;
 use App\Models\Role;
 use App\Models\User;
 use Database\Seeders\RoleAndPermissionSeeder;
 use Illuminate\Support\Facades\Hash;
-use Spatie\Permission\Models\Permission;
 
 /**
  * The catalog is the spec. Keep this list identical to config/permissions.php.

@@ -94,7 +94,7 @@ class IntakePageData
 
     /**
      * @return list<array{
-     *     id: int,
+     *     id: string,
      *     from_status: string|null,
      *     to_status: string,
      *     actor: string,
@@ -394,9 +394,9 @@ class IntakePageData
     }
 
     /**
-     * @return list<array{id: int, name: string, description: string|null}>
+     * @return list<array{id: string, name: string, description: string|null}>
      */
-    private function activeAssistances(?int $currentId): array
+    private function activeAssistances(?string $currentId): array
     {
         $rows = Assistance::query()
             ->where(function ($query) use ($currentId): void {
@@ -419,9 +419,9 @@ class IntakePageData
     }
 
     /**
-     * @return list<array{id: int, title: string, code: string}>
+     * @return list<array{id: string, title: string, code: string}>
      */
-    private function activeFundSources(?int $currentId): array
+    private function activeFundSources(?string $currentId): array
     {
         $rows = FundSource::query()
             ->where(function ($query) use ($currentId): void {
@@ -444,9 +444,9 @@ class IntakePageData
     }
 
     /**
-     * @return list<array{id: int, name: string, payee_type: string|null}>
+     * @return list<array{id: string, name: string, payee_type: string|null}>
      */
-    private function activePayees(?int $currentId): array
+    private function activePayees(?string $currentId): array
     {
         $rows = Payee::query()
             ->where(function ($query) use ($currentId): void {
@@ -469,7 +469,7 @@ class IntakePageData
     }
 
     /**
-     * @return list<array{id: int, name: string}>
+     * @return list<array{id: string, name: string}>
      */
     private function reviewers(): array
     {

@@ -12,11 +12,11 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('intake_status_histories', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('intake_id')->constrained('intakes')->cascadeOnDelete();
+            $table->ulid('id')->primary();
+            $table->foreignUlid('intake_id')->constrained('intakes')->cascadeOnDelete();
             $table->string('from_status')->nullable();
             $table->string('to_status');
-            $table->foreignId('changed_by')->constrained('users')->restrictOnDelete();
+            $table->foreignUlid('changed_by')->constrained('users')->restrictOnDelete();
             $table->text('remark')->nullable();
             $table->timestamps();
         });

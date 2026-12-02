@@ -102,8 +102,8 @@ class AssessmentText
         if ($name === null && array_key_exists('payee', $details) && $details['payee'] !== null && $details['payee'] !== '') {
             $payee = $details['payee'];
 
-            if (is_numeric($payee)) {
-                $name = Payee::query()->find((int) $payee)?->name;
+            if (is_string($payee) && Str::isUlid($payee)) {
+                $name = Payee::query()->find(strtolower($payee))?->name;
             } elseif (is_string($payee)) {
                 $name = $payee;
             }

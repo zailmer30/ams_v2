@@ -59,7 +59,7 @@ const TABS = [
 ] as const;
 
 type IntakeRow = {
-    id: number;
+    id: string;
     control_number: string | null;
     client_name: string;
     client_place: string | null;
@@ -95,8 +95,8 @@ type TabCounts = {
 };
 
 type Option = { value: string; label: string };
-type Named = { id: number; name: string };
-type Fund = { id: number; title: string };
+type Named = { id: string; name: string };
+type Fund = { id: string; title: string };
 
 type PageProps = {
     intakes: LaravelPaginator<IntakeRow>;
@@ -121,8 +121,8 @@ function initials(name: string): string {
     return (first + last).toUpperCase() || '?';
 }
 
-function exportHref(filters: Filters, ids: number[] = []): string {
-    const query: Record<string, string | number[]> = {};
+function exportHref(filters: Filters, ids: string[] = []): string {
+    const query: Record<string, string | string[]> = {};
     const keys = [
         'search',
         'status',
@@ -180,7 +180,7 @@ export default function IntakesIndex({
     const page = usePage();
     const loading = useServerLoading();
     const [loadError, clearLoadError] = useListLoadError();
-    const [selected, setSelected] = useState<number[]>([]);
+    const [selected, setSelected] = useState<string[]>([]);
     const [returning, setReturning] = useState<ReturnIntakeTarget | null>(null);
     const filtering = hasActiveTableFilters(filters);
     const pageKey = intakes.data.map((row) => row.id).join(',');
@@ -268,9 +268,7 @@ export default function IntakesIndex({
                     loading={loading}
                     getRowLabel={(row) => row.client_name}
                     selected={selected}
-                    onSelectedChange={(ids) =>
-                        setSelected(ids.map((id) => Number(id)))
-                    }
+                    onSelectedChange={setSelected}
                     onDelete={(ids) =>
                         router.delete(bulkDestroy.url(), {
                             data: { ids },

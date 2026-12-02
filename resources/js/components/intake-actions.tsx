@@ -14,7 +14,7 @@ import {
 } from '@/routes/intakes';
 
 export type IntakeActionTarget = {
-    id: number;
+    id: string;
     status: string;
     remark?: string | null;
 };
