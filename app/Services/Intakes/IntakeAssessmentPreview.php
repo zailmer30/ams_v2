@@ -60,7 +60,8 @@ class IntakeAssessmentPreview
             $beneficiary = new Beneficiary;
             $beneficiary->gender = is_string($input['beneficiary_gender'] ?? null) ? $input['beneficiary_gender'] : '';
             $beneficiary->relationship = is_string($input['client_relationship'] ?? null) ? $input['client_relationship'] : '';
-            $intake->beneficiary_id = 0;
+            // Stand-in id: this intake is unsaved, and a null id means the client is the beneficiary.
+            $intake->beneficiary_id = (string) Str::ulid();
             $intake->setRelation('beneficiary', $beneficiary);
         }
 

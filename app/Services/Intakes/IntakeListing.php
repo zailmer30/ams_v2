@@ -174,7 +174,7 @@ class IntakeListing
     /**
      * @param  Builder<Intake>  $query
      * @param  array<string, mixed>  $filters
-     * @param  list<int>  $ids
+     * @param  list<string>  $ids
      */
     public function download(Builder $query, User $actor, array $filters, array $ids): StreamedResponse
     {
