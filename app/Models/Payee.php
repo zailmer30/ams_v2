@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * @property string $id
@@ -18,6 +19,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $signatory_name
  * @property string|null $signatory_designation
  * @property string|null $payee_type
+ * @property string|null $logo_path
  * @property bool $is_active
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
@@ -48,6 +50,7 @@ class Payee extends Model
         'signatory_name',
         'signatory_designation',
         'payee_type',
+        'logo_path',
         'is_active',
     ];
 
@@ -72,5 +75,25 @@ class Payee extends Model
     public function isInUse(): bool
     {
         return $this->intakes()->withTrashed()->exists();
+    }
+
+    /**
+     * Public URL for a logo stored by this application. Other paths are ignored.
+     */
+    public function logoUrl(): ?string
+    {
+        $path = $this->logo_path;
+
+        if (! is_string($path) || ! str_starts_with($path, 'payee-logos/')) {
+            return null;
+        }
+
+        if (! Storage::disk('public')->exists($path)) {
+            return null;
+        }
+
+        // Root-relative so the image loads from whatever host opened the page.
+        // An absolute APP_URL (often localhost) fails when the browser used 127.0.0.1.
+        return '/storage/'.$path;
     }
 }

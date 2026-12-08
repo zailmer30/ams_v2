@@ -4,6 +4,7 @@ import { DataTable, useServerLoading } from '@/components/data-table';
 import {
     IntakeFilters,
     useListLoadError,
+    type AssistanceFilterOption,
     type IntakeFilterOptions,
     type IntakeFilterValues,
 } from '@/components/intake-filters';
@@ -79,7 +80,9 @@ type PageProps = {
     byType: TypeTotal[];
     documents: ReportDocumentOption[];
     filters: IntakeFilterValues;
-    options: IntakeFilterOptions;
+    options: IntakeFilterOptions & {
+        assistances: AssistanceFilterOption[];
+    };
 };
 
 function asStatus(value: string): StatusName {
@@ -282,6 +285,7 @@ export default function ReportsIndex({
                         <IntakeFilters
                             filters={filters}
                             options={options}
+                            assistances={options.assistances}
                             filtering={filtering}
                             visit={apply}
                         />

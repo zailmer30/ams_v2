@@ -8,6 +8,7 @@ use App\Http\Controllers\Design\FoundationController;
 use App\Http\Controllers\FundSourceController;
 use App\Http\Controllers\IntakeController;
 use App\Http\Controllers\IntakeReportController;
+use App\Http\Controllers\LandingController;
 use App\Http\Controllers\MunicipalityController;
 use App\Http\Controllers\PayeeController;
 use App\Http\Controllers\ReportController;
@@ -15,7 +16,7 @@ use App\Http\Controllers\RoleController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
-Route::inertia('/', 'welcome')->name('home');
+Route::get('/', LandingController::class)->name('home');
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('dashboard', [DashboardController::class, 'index'])

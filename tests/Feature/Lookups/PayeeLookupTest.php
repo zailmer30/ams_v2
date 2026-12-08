@@ -2,6 +2,8 @@
 
 use App\Models\Intake;
 use App\Models\Payee;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 
 test('payees can be listed and a duplicate name is rejected', function () {
     $viewer = userWithPermissions(['payees.view']);
@@ -77,4 +79,71 @@ test('a payee used by an intake is deactivated instead of removed', function () 
         'subject_id' => $payee->id,
         'actor_id' => $manager->id,
     ]);
+});
+
+test('a manager can upload, replace, and remove a payee logo', function () {
+    Storage::fake('public');
+
+    $manager = userWithPermissions(['payees.view', 'payees.manage']);
+    $logo = UploadedFile::fake()->image('mark.png', 80, 80);
+
+    $this->actingAs($manager)
+        ->post(route('payees.store'), [
+            'name' => 'Logo Hospital',
+            'payee_type' => 'hospital',
+            'logo' => $logo,
+        ])
+        ->assertRedirect(route('payees.index'));
+
+    $payee = Payee::query()->where('name', 'Logo Hospital')->firstOrFail();
+
+    expect($payee->logo_path)->toStartWith('payee-logos/')
+        ->and($payee->logo_path)->toEndWith('.png')
+        ->and($payee->logoUrl())->not->toBeNull();
+
+    Storage::disk('public')->assertExists((string) $payee->logo_path);
+
+    $this->actingAs($manager)
+        ->from(route('payees.index'))
+        ->post(route('payees.store'), [
+            'name' => 'Bad Logo Hospital',
+            'payee_type' => 'hospital',
+            'logo' => UploadedFile::fake()->create('notes.pdf', 20, 'application/pdf'),
+        ])
+        ->assertSessionHasErrors('logo');
+
+    $replacement = UploadedFile::fake()->image('next.jpg', 64, 64);
+    $previous = (string) $payee->logo_path;
+
+    $this->actingAs($manager)
+        ->put(route('payees.update', $payee), [
+            'name' => 'Logo Hospital',
+            'payee_type' => 'hospital',
+            'logo' => $replacement,
+        ])
+        ->assertRedirect(route('payees.index'));
+
+    $payee->refresh();
+
+    expect($payee->logo_path)->not->toBe($previous)
+        ->and($payee->logo_path)->toEndWith('.jpg');
+
+    Storage::disk('public')->assertMissing($previous);
+    Storage::disk('public')->assertExists((string) $payee->logo_path);
+
+    $this->actingAs($manager)
+        ->put(route('payees.update', $payee), [
+            'name' => 'Logo Hospital',
+            'payee_type' => 'hospital',
+            'remove_logo' => true,
+        ])
+        ->assertRedirect(route('payees.index'));
+
+    $removedPath = (string) $payee->logo_path;
+    $payee->refresh();
+
+    expect($payee->logo_path)->toBeNull()
+        ->and($payee->logoUrl())->toBeNull();
+
+    Storage::disk('public')->assertMissing($removedPath);
 });

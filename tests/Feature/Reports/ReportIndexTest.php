@@ -1,8 +1,10 @@
 <?php
 
 use App\Enums\IntakeType;
+use App\Models\Assistance;
 use App\Models\Client;
 use App\Models\Intake;
+use Illuminate\Support\Str;
 
 function reportClient(string $first, string $last): Client
 {
@@ -131,6 +133,85 @@ it('applies the type filter to the list and the type totals', function () {
             ->where('filters.type', 'GL')
             ->where('byType.0.amount', '5000.00')
             ->where('byType.1.amount', '0.00'));
+});
+
+it('filters the list, tab counts, and type totals by assistance', function () {
+    $burial = Assistance::factory()->create([
+        'name' => 'Burial Assistance',
+        'slug' => 'burial-report-filter',
+        'description' => 'burial',
+        'is_active' => true,
+    ]);
+    $hospital = Assistance::factory()->create([
+        'name' => 'Hospital Bill',
+        'slug' => 'hospital-report-filter',
+        'description' => 'hospital',
+        'is_active' => true,
+    ]);
+    Assistance::factory()->create([
+        'name' => 'Closed Assistance',
+        'slug' => 'closed-report-filter',
+        'description' => 'medicine',
+        'is_active' => false,
+    ]);
+
+    $burialIntake = Intake::factory()->approved()->create([
+        'client_id' => reportClient('Burial', 'Client')->id,
+        'assistance_id' => $burial->id,
+        'intake_type' => IntakeType::GuaranteeLetter,
+        'assistance_amount' => '4000.00',
+    ]);
+    $hospitalIntake = Intake::factory()->approved()->create([
+        'client_id' => reportClient('Hospital', 'Client')->id,
+        'assistance_id' => $hospital->id,
+        'intake_type' => IntakeType::CashAdvance,
+        'assistance_amount' => '9000.00',
+    ]);
+
+    $response = $this->actingAs(userWithPermissions(['reports.view']))
+        ->get(route('reports.index', ['assistance_id' => $burial->id]))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->has('intakes.data', 1)
+            ->where('intakes.data.0.id', $burialIntake->id)
+            ->where('filters.assistance_id', $burial->id)
+            ->where('tabCounts.all', 1)
+            ->where('tabCounts.approved', 1)
+            ->where('tabCounts.for_review', 0)
+            ->where('byType.0.key', 'GL')
+            ->where('byType.0.count', 1)
+            ->where('byType.0.amount', '4000.00')
+            ->where('byType.1.key', 'CA')
+            ->where('byType.1.count', 0)
+            ->where('byType.1.amount', '0.00')
+            ->where('options.assistances', [
+                ['id' => $burial->id, 'name' => 'Burial Assistance'],
+                ['id' => $hospital->id, 'name' => 'Hospital Bill'],
+            ]));
+
+    $ids = collect($response->viewData('page')['props']['intakes']['data'])->pluck('id');
+
+    expect($ids)->toContain($burialIntake->id)->not->toContain($hospitalIntake->id);
+});
+
+it('returns no reports for an invalid or unknown assistance id', function () {
+    Intake::factory()->approved()->create();
+
+    $this->actingAs(userWithPermissions(['reports.view']))
+        ->get(route('reports.index', ['assistance_id' => 'not-a-ulid']))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->has('intakes.data', 0)
+            ->where('filters.assistance_id', 'not-a-ulid')
+            ->where('tabCounts.all', 0)
+            ->where('byType.0.count', 0));
+
+    $this->get(route('reports.index', ['assistance_id' => (string) Str::ulid()]))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->has('intakes.data', 0)
+            ->where('tabCounts.all', 0)
+            ->where('byType.0.count', 0));
 });
 
 it('denies the reports page without reports.view, even with intakes.view or reports.print', function (array $permissions) {

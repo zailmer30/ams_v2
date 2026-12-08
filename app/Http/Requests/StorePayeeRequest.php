@@ -31,6 +31,7 @@ class StorePayeeRequest extends FormRequest
             'signatory_name' => ['nullable', 'string', 'max:255'],
             'signatory_designation' => ['nullable', 'string', 'max:255'],
             'payee_type' => ['nullable', 'string', Rule::in(Payee::TYPES)],
+            'logo' => ['nullable', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ];
     }
 

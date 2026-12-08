@@ -15,6 +15,12 @@ export type IntakeFilterValues = {
     per_page: number;
     sort: string;
     direction: string;
+    assistance_id?: string;
+};
+
+export type AssistanceFilterOption = {
+    id: string;
+    name: string;
 };
 
 export type IntakeFilterOptions = {
@@ -50,11 +56,13 @@ export function IntakeFilters({
     options,
     filtering,
     visit,
+    assistances,
 }: {
     filters: IntakeFilterValues;
     options: IntakeFilterOptions;
     filtering: boolean;
     visit: (patch: TableQuery) => void;
+    assistances?: AssistanceFilterOption[];
 }) {
     return (
         <>
@@ -99,6 +107,21 @@ export function IntakeFilters({
                     </option>
                 ))}
             </ChipSelect>
+            {assistances !== undefined && (
+                <ChipSelect
+                    label="Assistance"
+                    value={filters.assistance_id ?? ''}
+                    onChange={(assistance_id) => visit({ assistance_id })}
+                    onClear={() => visit({ assistance_id: '' })}
+                >
+                    <option value="">Any</option>
+                    {assistances.map((assistance) => (
+                        <option key={assistance.id} value={assistance.id}>
+                            {assistance.name}
+                        </option>
+                    ))}
+                </ChipSelect>
+            )}
             <ChipSelect
                 label="Municipality"
                 value={filters.municipality_id}

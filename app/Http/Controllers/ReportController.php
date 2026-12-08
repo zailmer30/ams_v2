@@ -6,6 +6,7 @@ use App\Enums\IntakeStatus;
 use App\Enums\IntakeType;
 use App\Enums\ReportDocument;
 use App\Http\Requests\IndexReportsRequest;
+use App\Models\Assistance;
 use App\Models\Intake;
 use App\Services\Intakes\IntakeListing;
 use Illuminate\Database\Eloquent\Builder;
@@ -34,8 +35,28 @@ class ReportController extends Controller
             'byType' => $this->byType($unfiltered),
             'documents' => ReportDocument::options(),
             'filters' => $filters,
-            'options' => $this->listing->options(),
+            'options' => [
+                ...$this->listing->options(),
+                'assistances' => $this->assistanceOptions(),
+            ],
         ]);
+    }
+
+    /**
+     * @return list<array{id: string, name: string}>
+     */
+    private function assistanceOptions(): array
+    {
+        $options = [];
+
+        foreach (Assistance::query()->where('is_active', true)->orderBy('name')->get(['id', 'name']) as $assistance) {
+            $options[] = [
+                'id' => $assistance->id,
+                'name' => $assistance->name,
+            ];
+        }
+
+        return $options;
     }
 
     /**
