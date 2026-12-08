@@ -154,7 +154,7 @@ it('redirects guests to login on every mapped route', function (array $route) {
 
 it('redirects guests to login on each of the six legacy report paths', function (string $path) {
     $this->get($path)->assertRedirect('/login');
-})->with(amsLegacyReportPathDataset())->todo('Enable when report routes exist. The old app left /intake, /guarantee, /certificate, /cash, /obr, and /composite public. v2 must require a login plus reports.view or reports.print, and must not print GeneralIntake::latest().');
+})->with(amsLegacyReportPathDataset());
 
 it('denies an authenticated user without reports.view or reports.print on each legacy report path', function (string $path) {
     $user = User::factory()->create();
@@ -163,7 +163,16 @@ it('denies an authenticated user without reports.view or reports.print on each l
     $this->actingAs($user)
         ->get($path)
         ->assertForbidden();
-})->with(amsLegacyReportPathDataset())->todo('Enable when report routes exist. A logged-in user without reports.view or reports.print must get 403 on these paths, whether they remain as aliases or are redirected.');
+})->with(amsLegacyReportPathDataset());
+
+it('sends a reports.view user on a legacy report path to the Reports page without printing anything', function (string $path) {
+    $intake = Intake::factory()->approved()->create(['control_number' => 'MED-2026-00777']);
+
+    $this->actingAs(userWithPermissions(['reports.view']))
+        ->get($path)
+        ->assertRedirect(route('reports.index'))
+        ->assertDontSee($intake->control_number);
+})->with(amsLegacyReportPathDataset());
 
 it('allows a bulk intake export only when the user has intakes.export', function () {
     PermissionCatalog::sync();
@@ -188,27 +197,30 @@ it('denies a bulk intake export when the user has only intakes.view', function (
 });
 
 it('allows Generate PDF when the user has reports.print', function () {
+    PermissionCatalog::sync();
     $user = User::factory()->create();
     $user->givePermissionTo('reports.print');
-    $intake = Intake::factory()->create();
+    $intake = Intake::factory()->approved()->create();
 
     $this->actingAs($user)
-        ->post("/intakes/{$intake->id}/reports/generate")
-        ->assertSuccessful();
-})->todo('Enable when the intake Generate PDF action exists. It must check reports.print, not intakes.view.');
+        ->get("/intakes/{$intake->id}/reports/composite/print")
+        ->assertSuccessful()
+        ->assertHeader('Content-Type', 'application/pdf');
+});
 
 it('denies Generate PDF when the user has only intakes.view or only reports.view', function () {
-    $intake = Intake::factory()->create();
+    PermissionCatalog::sync();
+    $intake = Intake::factory()->approved()->create();
 
     $viewer = User::factory()->create();
     $viewer->givePermissionTo('intakes.view');
     $this->actingAs($viewer)
-        ->post("/intakes/{$intake->id}/reports/generate")
+        ->get("/intakes/{$intake->id}/reports/composite/print")
         ->assertForbidden();
 
     $previewer = User::factory()->create();
     $previewer->givePermissionTo('reports.view');
     $this->actingAs($previewer)
-        ->post("/intakes/{$intake->id}/reports/generate")
+        ->get("/intakes/{$intake->id}/reports/composite/print")
         ->assertForbidden();
-})->todo('Enable when Generate PDF exists. Neither intakes.view nor reports.view alone is enough; the action requires reports.print.');
+});

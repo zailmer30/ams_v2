@@ -23,6 +23,7 @@ type PayeeRow = {
     signatory_name: string | null;
     signatory_designation: string | null;
     payee_type: string | null;
+    logo_url: string | null;
     is_active: boolean;
     in_use: boolean;
 };
@@ -39,6 +40,8 @@ const emptyPayee = {
     signatory_name: '',
     signatory_designation: '',
     payee_type: '',
+    logo: null as File | null,
+    remove_logo: false,
 };
 
 type PayeesPageProps = {
@@ -58,11 +61,27 @@ export default function PayeesIndex({
     const [editing, setEditing] = useState<PayeeRow | 'create' | null>(null);
     const [pending, setPending] = useState<PayeeRow | null>(null);
     const [acting, setActing] = useState(false);
+    const [savedLogoUrl, setSavedLogoUrl] = useState<string | null>(null);
+    const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+    const [logoInputKey, setLogoInputKey] = useState(0);
     const form = useForm(emptyPayee);
+
+    function clearPreview(): void {
+        setPreviewUrl((current) => {
+            if (current !== null) {
+                URL.revokeObjectURL(current);
+            }
+
+            return null;
+        });
+    }
 
     function openCreate(): void {
         form.reset();
         form.clearErrors();
+        clearPreview();
+        setSavedLogoUrl(null);
+        setLogoInputKey((key) => key + 1);
         setEditing('create');
     }
 
@@ -74,8 +93,13 @@ export default function PayeesIndex({
             signatory_name: row.signatory_name ?? '',
             signatory_designation: row.signatory_designation ?? '',
             payee_type: row.payee_type ?? '',
+            logo: null,
+            remove_logo: false,
         });
         form.clearErrors();
+        clearPreview();
+        setSavedLogoUrl(row.logo_url);
+        setLogoInputKey((key) => key + 1);
         setEditing(row);
     }
 
@@ -84,9 +108,45 @@ export default function PayeesIndex({
             return;
         }
 
+        form.transform((data) => {
+            const payload: {
+                name: string;
+                title: string;
+                address: string;
+                signatory_name: string;
+                signatory_designation: string;
+                payee_type: string;
+                logo?: File;
+                remove_logo?: boolean;
+            } = {
+                name: data.name,
+                title: data.title,
+                address: data.address,
+                signatory_name: data.signatory_name,
+                signatory_designation: data.signatory_designation,
+                payee_type: data.payee_type,
+            };
+
+            if (data.logo !== null) {
+                payload.logo = data.logo;
+            }
+
+            if (data.remove_logo) {
+                payload.remove_logo = true;
+            }
+
+            return payload;
+        });
+
         const options = {
             preserveScroll: true,
-            onSuccess: () => setEditing(null),
+            forceFormData: true,
+            onSuccess: () => {
+                clearPreview();
+                setSavedLogoUrl(null);
+                setLogoInputKey((key) => key + 1);
+                setEditing(null);
+            },
         };
 
         if (editing === 'create') {
@@ -156,7 +216,14 @@ export default function PayeesIndex({
                         header: 'Name',
                         sortable: true,
                         cell: (row) => (
-                            <span className="font-medium text-zinc-950">
+                            <span className="flex items-center gap-2 font-medium text-zinc-950">
+                                {row.logo_url ? (
+                                    <img
+                                        src={row.logo_url}
+                                        alt=""
+                                        className="size-8 rounded-md border border-zinc-200 bg-white object-contain p-0.5"
+                                    />
+                                ) : null}
                                 {row.name}
                             </span>
                         ),
@@ -306,6 +373,60 @@ export default function PayeesIndex({
                         }
                     />
                 </FormField>
+                <FormField
+                    name="logo"
+                    label="Logo"
+                    hint="PNG, JPG, or WebP. Up to 2 MB. Shown on the public partner list."
+                    error={form.errors.logo}
+                >
+                    <input
+                        key={logoInputKey}
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp"
+                        className="block w-full text-sm text-zinc-700 file:mr-3 file:rounded-md file:border-0 file:bg-zinc-100 file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-zinc-900"
+                        onChange={(event) => {
+                            const file = event.target.files?.[0] ?? null;
+
+                            setPreviewUrl((current) => {
+                                if (current !== null) {
+                                    URL.revokeObjectURL(current);
+                                }
+
+                                return file === null
+                                    ? null
+                                    : URL.createObjectURL(file);
+                            });
+                            form.setData({
+                                ...form.data,
+                                logo: file,
+                                remove_logo: false,
+                            });
+                        }}
+                    />
+                </FormField>
+                {previewUrl !== null ||
+                (savedLogoUrl !== null && !form.data.remove_logo) ? (
+                    <img
+                        src={previewUrl ?? savedLogoUrl ?? undefined}
+                        alt="Logo preview"
+                        className="size-11 rounded-lg border border-zinc-200 bg-white object-contain p-1"
+                    />
+                ) : null}
+                {savedLogoUrl !== null && previewUrl === null ? (
+                    <label className="flex items-center gap-2 text-sm text-zinc-700">
+                        <input
+                            type="checkbox"
+                            checked={form.data.remove_logo}
+                            onChange={(event) =>
+                                form.setData(
+                                    'remove_logo',
+                                    event.target.checked,
+                                )
+                            }
+                        />
+                        Remove the current logo
+                    </label>
+                ) : null}
             </LookupFormDialog>
             <LookupConfirmDialog
                 open={pending !== null}

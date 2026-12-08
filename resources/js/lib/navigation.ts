@@ -54,7 +54,7 @@ export const navigation: readonly NavGroupConfig[] = [
                 href: '/reports',
                 icon: 'reports',
                 anyOf: ['reports.view'],
-                available: false,
+                available: true,
             },
         ],
     },

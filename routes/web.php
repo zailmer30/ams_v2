@@ -3,19 +3,23 @@
 use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\AssistanceController;
 use App\Http\Controllers\AuditLogController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Design\FoundationController;
 use App\Http\Controllers\FundSourceController;
 use App\Http\Controllers\IntakeController;
+use App\Http\Controllers\IntakeReportController;
+use App\Http\Controllers\LandingController;
 use App\Http\Controllers\MunicipalityController;
 use App\Http\Controllers\PayeeController;
+use App\Http\Controllers\ReportController;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
-Route::inertia('/', 'welcome')->name('home');
+Route::get('/', LandingController::class)->name('home');
 
 Route::middleware(['auth', 'verified'])->group(function () {
-    Route::inertia('dashboard', 'dashboard')
+    Route::get('dashboard', [DashboardController::class, 'index'])
         ->middleware('permission:dashboard.view')
         ->name('dashboard');
 
@@ -113,6 +117,27 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->middleware('permission:intakes.delete')
         ->whereUlid('intake')
         ->name('intakes.destroy');
+
+    Route::get('reports', [ReportController::class, 'index'])
+        ->middleware('permission:reports.view')
+        ->name('reports.index');
+    Route::get('intakes/reports/print', [IntakeReportController::class, 'printMany'])
+        ->middleware('permission:reports.print')
+        ->name('intakes.reports.print-many');
+    Route::get('intakes/{intake}/reports/{document}', [IntakeReportController::class, 'show'])
+        ->middleware('permission:reports.view')
+        ->whereUlid('intake')
+        ->name('intakes.reports.show');
+    Route::get('intakes/{intake}/reports/{document}/print', [IntakeReportController::class, 'print'])
+        ->middleware('permission:reports.print')
+        ->whereUlid('intake')
+        ->name('intakes.reports.print');
+
+    foreach (['intake', 'guarantee', 'certificate', 'cash', 'obr', 'composite'] as $legacyReport) {
+        Route::get($legacyReport, [IntakeReportController::class, 'legacy'])
+            ->middleware('permission:reports.view')
+            ->name('reports.legacy.'.$legacyReport);
+    }
 
     Route::get('fund-sources', [FundSourceController::class, 'index'])
         ->middleware('permission:fund_sources.view')

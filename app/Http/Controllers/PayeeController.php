@@ -7,13 +7,19 @@ use App\Http\Requests\StorePayeeRequest;
 use App\Http\Requests\UpdatePayeeRequest;
 use App\Models\Payee;
 use App\Services\Lookups\LookupWriter;
+use App\Services\Payees\PayeeLogo;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\UploadedFile;
 use Inertia\Inertia;
 use Inertia\Response;
+use Throwable;
 
 class PayeeController extends Controller
 {
-    public function __construct(private LookupWriter $lookups) {}
+    public function __construct(
+        private LookupWriter $lookups,
+        private PayeeLogo $logos,
+    ) {}
 
     public function index(IndexPayeesRequest $request): Response
     {
@@ -42,6 +48,7 @@ class PayeeController extends Controller
                 'signatory_name' => $payee->signatory_name,
                 'signatory_designation' => $payee->signatory_designation,
                 'payee_type' => $payee->payee_type,
+                'logo_url' => $payee->logoUrl(),
                 'is_active' => $payee->is_active,
                 'in_use' => (int) $payee->getAttribute('intakes_count') > 0,
             ]);
@@ -55,14 +62,50 @@ class PayeeController extends Controller
 
     public function store(StorePayeeRequest $request): RedirectResponse
     {
-        $this->lookups->create(new Payee, 'payee.created', $this->attributes($request), $this->keys());
+        $logoPath = $this->storedLogo($request);
+
+        try {
+            $attributes = $this->attributes($request);
+
+            if ($logoPath !== null) {
+                $attributes['logo_path'] = $logoPath;
+            }
+
+            $this->lookups->create(new Payee, 'payee.created', $attributes, $this->keys());
+        } catch (Throwable $exception) {
+            $this->logos->delete($logoPath);
+
+            throw $exception;
+        }
 
         return redirect()->route('payees.index')->with('success', 'Payee created.');
     }
 
     public function update(UpdatePayeeRequest $request, Payee $payee): RedirectResponse
     {
-        $this->lookups->update($payee, 'payee.updated', $this->attributes($request), $this->keys());
+        $logoPath = $this->storedLogo($request);
+        $previous = is_string($payee->logo_path) ? $payee->logo_path : null;
+        $remove = $logoPath === null && $request->boolean('remove_logo');
+
+        try {
+            $attributes = $this->attributes($request);
+
+            if ($logoPath !== null) {
+                $attributes['logo_path'] = $logoPath;
+            } elseif ($remove) {
+                $attributes['logo_path'] = null;
+            }
+
+            $this->lookups->update($payee, 'payee.updated', $attributes, $this->keys());
+        } catch (Throwable $exception) {
+            $this->logos->delete($logoPath);
+
+            throw $exception;
+        }
+
+        if ($logoPath !== null || $remove) {
+            $this->logos->delete($previous);
+        }
 
         return redirect()->route('payees.index')->with('success', 'Payee saved.');
     }
@@ -94,11 +137,18 @@ class PayeeController extends Controller
      */
     private function keys(): array
     {
-        return ['name', 'title', 'address', 'signatory_name', 'signatory_designation', 'payee_type'];
+        return ['name', 'title', 'address', 'signatory_name', 'signatory_designation', 'payee_type', 'logo_path'];
+    }
+
+    private function storedLogo(StorePayeeRequest|UpdatePayeeRequest $request): ?string
+    {
+        $file = $request->file('logo');
+
+        return $file instanceof UploadedFile ? $this->logos->store($file) : null;
     }
 
     /**
-     * @return array{name: string, title: string|null, address: string|null, signatory_name: string|null, signatory_designation: string|null, payee_type: string|null}
+     * @return array{name: string, title: string|null, address: string|null, signatory_name: string|null, signatory_designation: string|null, payee_type: string|null, logo_path?: string|null}
      */
     private function attributes(StorePayeeRequest|UpdatePayeeRequest $request): array
     {

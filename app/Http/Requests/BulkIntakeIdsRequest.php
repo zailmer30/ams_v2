@@ -25,6 +25,10 @@ class BulkIntakeIdsRequest extends FormRequest
             return $user->can('intakes.delete');
         }
 
+        if ($this->routeIs('intakes.reports.print-many')) {
+            return $user->can('reports.print');
+        }
+
         return false;
     }
 

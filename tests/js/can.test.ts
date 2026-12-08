@@ -63,15 +63,11 @@ const available = visible.flatMap((group) =>
     group.items.filter((item) => item.available).map((item) => item.title),
 );
 
-assert.deepEqual(unavailable, [
-    'Reports',
-    'Counter',
-    'Queue display',
-    'Services',
-]);
+assert.deepEqual(unavailable, ['Counter', 'Queue display', 'Services']);
 assert.deepEqual(available, [
     'Dashboard',
     'General Intakes',
+    'Reports',
     'Assistances',
     'Payees',
     'Fund Sources',
